@@ -619,6 +619,15 @@ body:has(.agent-tabs) .toast{bottom:calc(100px + env(safe-area-inset-bottom,0px)
 .signal-btn.go{animation:breatheGo 3.2s ease-in-out infinite}
 @keyframes breatheGo{0%,100%{box-shadow:0 0 0 10px var(--go-soft),0 0 0 22px color-mix(in srgb,var(--go-soft) 50%,transparent),var(--sh2)}50%{box-shadow:0 0 0 14px var(--go-soft),0 0 0 30px color-mix(in srgb,var(--go-soft) 35%,transparent),var(--sh2)}}
 @media (prefers-reduced-motion:reduce){.signal-btn.go{animation:none}}
+
+.signal-btn.busy{animation:none;filter:saturate(.85) brightness(.97)}
+.signal-btn.busy .call-ico{animation:spinPulse 1s ease-in-out infinite}
+@keyframes spinPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.88);opacity:.6}}
+.signal-btn.busy:disabled{opacity:1;filter:none}
+.gate-card{display:flex;align-items:center;gap:12px;cursor:default}
+.gate-card .btn{margin-left:auto;flex:none;min-height:44px}
+@media (max-width:420px){.gate-card{flex-wrap:wrap}.gate-card .btn{width:100%}}
+@media (prefers-reduced-motion:reduce){.signal-btn.busy .call-ico{animation:none}}
 </style>
 </head>
 <body>
@@ -804,11 +813,19 @@ async function api(action, data = {}) {
   return res.data;
 }
 
-async function act(btn, fn) {
-  if (btn) btn.disabled = true;
+async function act(btn, fn, busyLabel) {
+  if (btn && btn.dataset.busy) return; // ignore repeat taps while working
+  let label, old;
+  if (btn) {
+    btn.dataset.busy = '1'; btn.disabled = true; btn.classList.add('busy');
+    label = btn.querySelector('b');
+    if (label && busyLabel) { old = label.textContent; label.textContent = busyLabel; }
+  }
   try { return await fn(); }
   catch (e) { toast(e.message, true); }
-  finally { if (btn && btn.isConnected) btn.disabled = false; }
+  finally {
+    if (btn && btn.isConnected) { delete btn.dataset.busy; btn.disabled = false; btn.classList.remove('busy'); if (label && old !== undefined) label.textContent = old; }
+  }
 }
 
 /* =========================================================
@@ -1149,6 +1166,24 @@ const Mock = (() => {
     }
   };
   const AD = ['admin', 'superadmin'];
+  const PRE = /flutterwave|vtpass/i;
+  const clean = t => /^(paid via|delivered by|confirmed by)/i.test(t) ? 'Delivered' : /^sending through/i.test(t) ? 'Sending'
+    : t.replace(/^(flutterwave|vtpass):\s*/i, 'Payment provider: ').replace(/flutterwave|vtpass/gi, 'payment provider');
+  const hide = o => {
+    if (Array.isArray(o)) return o.map(x => typeof x === 'string' ? (x === 'flutterwave' || x === 'vtpass' ? 'auto' : PRE.test(x) ? clean(x) : x) : hide(x));
+    if (o && typeof o === 'object') {
+      Object.keys(o).forEach(k => {
+        const v = o[k];
+        if (k === 'method' && (v === 'flutterwave' || v === 'vtpass')) o[k] = 'auto';
+        else if (k === 'providers') o[k] = {};
+        else if (k === 'defaultRoute') o[k] = v === 'ussd' ? 'ussd' : 'auto';
+        else if (k === 'flwMode' || k === 'vtpassMode') o[k] = '';
+        else if (typeof v === 'string' && PRE.test(v)) o[k] = clean(v);
+        else o[k] = hide(v);
+      });
+    }
+    return o;
+  };
   const AG = ['agent'];
   const roles = { boot: ['agent', 'coordinator', 'admin', 'superadmin'], 'agent.clockout': AG, 'agent.request': AG, 'agent.mine': AG, 'agent.cancel': AG, 'agent.clock': AG, 'agent.contacts': AG, 'agent.contactRequest': AG,
     'staff.list': AD, 'staff.save': AD, 'settings.save': AD, wallet: AD, earnings: ['superadmin'] };
@@ -1162,7 +1197,8 @@ const Mock = (() => {
           const allow = roles[action] || (['me', 'settings.get'].includes(action) ? ['agent', 'coordinator', 'admin', 'superadmin'] : ['coordinator', 'admin', 'superadmin']);
           if (!allow.includes(u.r)) throw new Error('You do not have access to this.');
           if (!H[action]) throw new Error('Unknown action: ' + action);
-          res(H[action](u, b));
+          const out = H[action](u, b);
+          res(['admin', 'superadmin'].includes(u.r) ? out : hide(clone(out)));
         } catch (e) { rej(e); }
       }, 200 + Math.random() * 250));
     }
@@ -1366,11 +1402,12 @@ function agentAirtime() {
   if (me && me.phone) $('#lineChip').innerHTML = `${netDot(me.network)} <span class="num">${esc(me.phone)}</span>`;
   else api('me').then(m => { S.me = m; const c = $('#lineChip'); if (c && m.phone) c.innerHTML = `${netDot(m.network)} <span class="num">${esc(m.phone)}</span>`; else if (c) c.remove(); }).catch(() => {});
   $('#getBtn').onclick = e => act(e.currentTarget, async () => {
-    await api('agent.request', { note: $('#agentNote').value });
+    const r = await api('agent.request', { note: $('#agentNote').value });
     $('#agentNote').value = '';
     toast('Request sent. Your coordinator has been alerted.');
+    if (S.agentState && r && r.id) { S.agentState.open = r; S.agentState.requests.unshift(r); paintAgent(S.agentState); }
     refreshAgent();
-  });
+  }, 'Sending…');
 }
 
 function agentContactsView() {
@@ -1389,11 +1426,12 @@ function agentContactsView() {
     </section>`;
   $('#ctBtn').onclick = e => act(e.currentTarget, async () => {
     const v = $('#ctLeft').value;
-    await api('agent.contactRequest', { left: v === '' ? '' : Number(v) });
+    const c = await api('agent.contactRequest', { left: v === '' ? '' : Number(v) });
     $('#ctLeft').value = '';
     toast('Request sent. Your coordinator has been alerted.');
+    if (S.agentState && c) { S.agentState.contacts = c; paintAgent(S.agentState); }
     refreshAgent();
-  });
+  }, 'Sending…');
   $('#ctForm').onsubmit = e => {
     e.preventDefault();
     act(e.target.querySelector('.btn'), async () => {
@@ -1429,15 +1467,13 @@ function getLocation(required) {
 
 function doClock(btn, out) {
   act(btn, async () => {
-    const label = btn.querySelector('b'), was = label.textContent;
-    label.textContent = 'Finding location…';
-    let c;
-    try { c = await getLocation(!out); } finally { label.textContent = was; }
+    const c = await getLocation(!out);
     const body = c ? { lat: c.latitude, lng: c.longitude, accuracy: c.accuracy } : { lat: '', lng: '', accuracy: '', demo: DEMO };
     const r = await api(out ? 'agent.clockout' : 'agent.clock', body);
     toast(r.already ? (out ? 'You\'ve already clocked out today.' : 'You\'re already clocked in today.') : (out ? 'Clocked out at ' + clock(r.at) + '. See you tomorrow!' : 'Clocked in at ' + clock(r.at) + '. Have a good day!'));
+    if (S.agentState) { if (out) S.agentState.clock.out = r.at; else S.agentState.clock.at = r.at; paintAgent(S.agentState); }
     refreshAgent();
-  });
+  }, 'Finding location…');
 }
 
 function breakCard(d) {
@@ -1484,8 +1520,13 @@ function paintAgent(d) {
 
 function paintAirtime(d) {
   const gate = d.clock.on && !d.clock.at;
-  $('#gate').innerHTML = gate ? `<button class="gate-card" data-goclock>${icon('pin')}<span><b>Clock in to start your day</b><small>Airtime requests open once you've clocked in at the office.</small></span>${icon('more')}</button>` : '';
-  $$('[data-goclock]').forEach(b => b.onclick = () => { S.agentTab = 'clock'; renderAgent(); });
+  const gateKey = gate ? 'gate' : '';
+  if ($('#gate').dataset.k !== gateKey) {
+    $('#gate').dataset.k = gateKey;
+    $('#gate').innerHTML = gate ? `<div class="gate-card">${icon('pin')}<span><b>Clock in to start your day</b><small>Airtime requests open once you've clocked in at the office.</small></span>
+      <button class="btn go" id="gateClock"><b>Clock in</b></button></div>` : '';
+    const gc = $('#gateClock'); if (gc) gc.onclick = () => doClock(gc, false);
+  }
   const gb = $('#getBtn');
   if (gb) { gb.disabled = gate; $('#getHint').textContent = gate ? 'Clock in first to unlock airtime requests.' : 'Your coordinator is alerted at once and sends it to your line.'; }
   const box = $('#agentStatus');
@@ -1559,6 +1600,9 @@ function paintContacts(d) {
 function paintClock(d) {
   const c = d.clock;
   const act$ = $('#clkAction'), st = $('#clkStatus');
+  const key = [c.on, c.ready, !!c.at, !!c.out].join();
+  if (act$.dataset.k === key && $('#clkBtn')) { const sp = st.querySelector('[data-worked]'); if (sp && c.at && !c.out) sp.textContent = hoursBetween(c.at) + ' at work'; $('#clkBreak').innerHTML = breakCard(d); return; }
+  act$.dataset.k = key;
   $('#clkBreak').innerHTML = breakCard(d);
   if (!c.on) {
     $('#clkTitle').textContent = 'Clock in'; $('#clkChip').textContent = 'Not used at your centre';
@@ -1585,7 +1629,7 @@ function paintClock(d) {
     $('#clkHint').textContent = 'Tap when you finish work for the day.';
     $('#clkBtn').onclick = e => doClock(e.currentTarget, true);
     st.innerHTML = `<div class="status-card done stack">${tracker(1, '', ['Clocked in', 'At work', 'Clocked out'])}
-      <div class="spread"><div class="big">${clock(c.at)}</div><div class="timer"><span class="pulse go"></span> <span>${hoursBetween(c.at)} at work</span></div></div>
+      <div class="spread"><div class="big">${clock(c.at)}</div><div class="timer"><span class="pulse go"></span> <span data-worked>${hoursBetween(c.at)} at work</span></div></div>
       <p class="muted">You're clocked in. Airtime requests are open.</p></div>`;
     return;
   }
@@ -1696,10 +1740,11 @@ const ROUTES = [
   { id: 'vtpass', label: 'VTpass', auto: true },
   { id: 'ussd', label: 'USSD', auto: false }
 ];
-const routeLabel = m => ({ vtpass: 'VTpass', flutterwave: 'Flutterwave', ussd: 'USSD', api: 'Automatic' }[m] || m || '');
-const routeOn = id => id === 'ussd' || !!(S.settings.providers || {})[id];
+const routeLabel = m => ({ vtpass: 'VTpass', flutterwave: 'Flutterwave', ussd: 'USSD', api: 'Automatic', auto: 'Automatic' }[m] || m || '');
+const routeOn = id => id === 'ussd' || (id === 'auto' && S.settings.defaultRoute === 'auto') || !!(S.settings.providers || {})[id];
 function chosenRoute() {
-  const saved = store.get('ad_route');
+  // Coordinators always use the route the admin set as default; only admins can switch.
+  const saved = isAdmin() ? store.get('ad_route') : null;
   if (saved && routeOn(saved)) return saved;
   const d = S.settings.defaultRoute;
   return routeOn(d) ? d : (ROUTES.find(r => routeOn(r.id)) || ROUTES[2]).id;
@@ -1709,10 +1754,10 @@ async function viewQueue() {
   $('#view').innerHTML = `
     <div class="page-head">
       <div><h1>Queue</h1><p class="muted live"><i></i>Live. Requests appear here the moment agents tap.</p></div>
-      <div class="routepick"><span>Send by</span>
+      ${isAdmin() ? `<div class="routepick"><span>Send by</span>
         <div class="seg" role="radiogroup" aria-label="Send by">
           ${ROUTES.map(x => `<button role="radio" data-route="${x.id}" aria-checked="${x.id === chosenRoute()}" ${routeOn(x.id) ? '' : 'disabled title="Not set up"'}>${x.label}</button>`).join('')}
-        </div></div>
+        </div></div>` : ''}
     </div>
     <div class="sound-off ${S.sound ? 'hidden' : ''}" id="soundBanner" role="status">
       <span class="row" style="flex-wrap:nowrap">${art('sound-off', 'bell')}<span><b>Alert sound is off.</b> Turn it on so you hear new requests.</span></span>
@@ -1785,7 +1830,7 @@ function paintQueue(q) {
   S.lastQueue = key;
   renderOpen();
   $('#doneList').innerHTML = q.done.length ? q.done.map(r => `
-    <div class="it"><span>${avatar(r.agentName)}<span style="min-width:0"><b>${esc(r.agentName)}</b><small class="muted">${clock(r.createdAt)}${r.method ? ', ' + routeLabel(r.method) : ''}</small></span></span>
+    <div class="it"><span>${avatar(r.agentName)}<span style="min-width:0"><b>${esc(r.agentName)}</b><small class="muted">${clock(r.createdAt)}${r.method && isAdmin() ? ', ' + routeLabel(r.method) : ''}</small></span></span>
     <span class="r"><b class="num">${r.amount ? naira(r.amount) : '–'}</b>${chip(r.status)}</span></div>`).join('')
     : '<p class="muted small" style="padding:14px 0">Requests you handle today show here.</p>';
 }
@@ -1844,7 +1889,7 @@ function reqCard(r) {
   const amtPill = `<div class="t-amt"><span class="small muted">Sending</span><b>${naira(r.amount)}</b></div>`;
   const sending = S.sending[r.id];
   if (r.status === 'pending' && sending) return `<article class="ticket sending" data-id="${r.id}">${head(`<div class="t-amt"><span class="small muted">Sending</span><b>${naira(sending.amount)}</b></div>`)}
-    <p class="row"><span class="pulse"></span>Sending by ${routeLabel(sending.route)}…</p></article>`;
+    <p class="row"><span class="pulse"></span>${sending.route === 'ussd' ? 'Opening the dialler…' : isAdmin() ? 'Sending by ' + routeLabel(sending.route) + '…' : 'Sending…'}</p></article>`;
   if (r.status === 'pending') {
     const agentLeft = r.cap ? Math.max(0, r.cap - (r.usedToday || 0)) : Infinity, centreLeft = budgetLeft(r.centre);
     const left = Math.min(agentLeft, centreLeft);
@@ -1858,17 +1903,17 @@ function reqCard(r) {
     <div class="amt-btns" role="group" aria-label="Send amount by ${routeLabel(route)}">
       ${presets().map(a => `<button class="amt-btn" data-do="amt" data-amt="${a}" ${a > left ? `disabled title="${a > centreLeft ? 'Over the centre budget' : 'Over the agent\'s daily limit'}"` : ''}>${naira(a)}</button>`).join('')}
     </div>
-    <div class="t-foot"><span>Tap an amount to send it now by <b>${routeLabel(route)}</b></span>
+    <div class="t-foot"><span>${isAdmin() ? `Tap an amount to send it now by <b>${routeLabel(route)}</b>` : route === 'ussd' ? 'Tap an amount to open the bank code in your dialler' : 'Tap an amount to send it now'}</span>
       <button class="btn sm danger" data-do="decline">Decline</button></div>
     </article>`;
   }
   if (r.status === 'processing') {
     const stuck = mins(r.handledAt || r.createdAt) >= 2;
     return `<article class="ticket processing" data-id="${r.id}">${head(amtPill)}
-    <p class="row small"><span class="pulse"></span>${esc(r.detail || 'Sending through ' + routeLabel(r.method))}</p>
+    <p class="row small"><span class="pulse"></span>${esc(r.detail || (isAdmin() ? 'Sending through ' + routeLabel(r.method) : 'Sending'))}</p>
     <div class="acts">
       <button class="btn sm" data-do="recheck">Check status</button>
-      ${stuck ? `<span class="small muted">Checked the ${routeLabel(r.method)} dashboard?</span>
+      ${stuck && isAdmin() ? `<span class="small muted">Checked the ${routeLabel(r.method)} dashboard?</span>
       <button class="btn sm go" data-do="sent">It went through</button><button class="btn sm" data-do="failed">It didn't</button>` : ''}
     </div></article>`;
   }
@@ -1927,7 +1972,7 @@ async function startSend(r, amount, route) {
 
 async function commitSend(r, amount, route) {
   try {
-    const out = await api('req.api', { id: r.id, provider: route, amount });
+    const out = await api('req.api', { id: r.id, provider: route === 'auto' ? '' : route, amount });
     if (out.status === 'sent') toast(`${naira(out.amount)} sent to ${out.agentName.split(' ')[0]}`);
     else if (out.status === 'failed') toast(out.detail, true);
     else toast(`Sending ${naira(out.amount)}…`);
@@ -2001,8 +2046,8 @@ function drawDashboard(rows) {
   const median = waits.length ? waits[Math.floor(waits.length / 2)] : '';
   const problems = rows.filter(r => r.status === 'failed' || r.status === 'declined').length;
   const byRoute = {}; sent.forEach(r => byRoute[r.method || 'api'] = (byRoute[r.method || 'api'] || 0) + r.amount);
-  const routeKeys = ['flutterwave', 'vtpass', 'ussd', 'api'].filter(k => byRoute[k]);
-  const RC = { flutterwave: css('--charge'), vtpass: css('--info'), ussd: css('--ink'), api: css('--muted') };
+  const routeKeys = ['flutterwave', 'vtpass', 'auto', 'ussd', 'api'].filter(k => byRoute[k]);
+  const RC = { flutterwave: css('--charge'), vtpass: css('--info'), auto: css('--charge'), ussd: css('--ink'), api: css('--muted') };
   const agents = {};
   sent.forEach(r => {
     const a = agents[r.agentId] = agents[r.agentId] || { name: r.agent, centre: r.centre, n: 0, amt: 0 };
@@ -2519,7 +2564,7 @@ function viewSettings() {
     <form class="stack settings" id="setForm">
       <div class="page-head hero">${art('settings', 'hero-art float')}<div><h1>Settings</h1><p class="muted small">Routes, amounts, limits and alerts.</p></div></div>
       <section class="panel stack"><h2>Sending airtime</h2>
-        <p class="small muted">Coordinators can use any route that's set up. The default is pre-selected in the "Send by" switch on the queue and used for automatic sending.</p>
+        <p class="small muted">Coordinators always send by the default route and don't see the provider names. Admins can switch route on the queue page. The default is also used for automatic sending.</p>
         <div class="routes">
           <label class="route-row"><input type="radio" name="defaultRoute" value="flutterwave" ${s.defaultRoute === 'flutterwave' ? 'checked' : ''} ${p.flutterwave ? '' : 'disabled'}>
             <span><b>Flutterwave</b><small>Paid from your Flutterwave NGN balance. Key: FLW_SECRET_KEY</small></span>${state(p.flutterwave, s.flwMode === 'test' ? 'Test key' : 'Live')}</label>
