@@ -383,7 +383,11 @@ const dur = s => s === '' || s == null ? '' : s < 60 ? s + ' s' : s < 3600 ? Mat
 const chip = st => `<span class="chip ${esc(st)}">${esc(STATUS_LABEL[st] || st)}</span>`;
 const netDot = n => `<span class="net" style="background:${NET_COLORS[n] || 'var(--muted)'}"></span>${esc(n)}`;
 const centres = () => String(S.settings?.centres || '').split(',').map(s => s.trim()).filter(Boolean);
-const presets = () => String(S.settings?.presets || '200,500,1000').split(',').map(Number).filter(n => n > 0);
+const presets = () => {
+  const max = Number(S.settings?.maxAmount) || 0;
+  const p = String(S.settings?.presets || '').split(',').map(Number).filter(n => n >= 50 && (!max || n <= max));
+  return p.length ? p : [500, 1000, 2000];
+};
 const isAndroid = /Android/i.test(navigator.userAgent);
 const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
 
