@@ -1,0 +1,1660 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Airtime Desk</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📶</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#F3F4F7; --surface:#FFFFFF; --sunk:#F7F8FA; --ink:#121A2E; --ink-2:#2B3450; --muted:#5E6679; --line:#E2E5EC; --line-2:#EEF0F4;
+  --nav:#101830; --nav-2:#1A2440; --nav-ink:#AEB7CC; --nav-on:#FFFFFF;
+  --charge:#F5B800; --charge-2:#FFD34D; --charge-ink:#2B2000; --charge-soft:#FFF4CC;
+  --go:#0E8A6A; --go-soft:#DCF3EB; --stop:#C9343D; --stop-soft:#FCE5E6; --wait:#B26A00; --wait-soft:#FFF0D4; --info:#2F5BD3; --info-soft:#E4EBFC;
+  --sh1:0 1px 2px rgba(16,24,48,.06),0 1px 1px rgba(16,24,48,.04);
+  --sh2:0 10px 30px rgba(16,24,48,.12);
+  --display:"Bricolage Grotesque","Arial Narrow",system-ui,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r-sm:8px; --r-md:12px; --r-lg:18px;
+  color-scheme:light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0D111B; --surface:#161C2B; --sunk:#121725; --ink:#E9ECF3; --ink-2:#C9CFDD; --muted:#96A0B5; --line:#262E42; --line-2:#1E2536;
+    --nav:#0A0E18; --nav-2:#161D30; --nav-ink:#8E98AF; --nav-on:#FFFFFF;
+    --charge:#F7C531; --charge-2:#FFD966; --charge-ink:#231A00; --charge-soft:#3A2F0E;
+    --go:#31B891; --go-soft:#123A30; --stop:#E5636B; --stop-soft:#3E1D22; --wait:#F0A53C; --wait-soft:#3A2B13; --info:#7E9DF3; --info-soft:#1C2850;
+    --sh1:0 1px 2px rgba(0,0,0,.4); --sh2:0 12px 32px rgba(0,0,0,.5);
+    color-scheme:dark;
+  }
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0;letter-spacing:-.01em}
+h1{font-size:30px;font-weight:800}
+h2{font-size:19px;font-weight:700}
+h3{font-size:16px;font-weight:700}
+p{margin:0}
+a{color:var(--info)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--info);outline-offset:2px}
+.muted{color:var(--muted)} .small{font-size:13px} .num{font-family:var(--display);font-variant-numeric:tabular-nums} .hidden{display:none!important}
+.flag{color:var(--stop);font-weight:600}
+
+/* Buttons & fields */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--surface);font-weight:600;cursor:pointer;text-decoration:none;color:var(--ink);white-space:nowrap;box-shadow:var(--sh1)}
+.btn:hover{border-color:var(--muted)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.primary{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.btn.go{background:var(--go);color:#fff;border-color:var(--go)}
+.btn.charge{background:var(--charge);color:var(--charge-ink);border-color:var(--charge)}
+.btn.danger{color:var(--stop);border-color:transparent;background:transparent;box-shadow:none}
+.btn.ghost{background:transparent;border-color:transparent;box-shadow:none}
+.btn.sm{min-height:34px;padding:0 12px;font-size:14px}
+.btn.block{width:100%}
+label.f{display:grid;gap:6px;font-weight:600;font-size:14px}
+label.f small{font-weight:400;color:var(--muted)}
+input[type=text],input[type=tel],input[type=password],input[type=number],input[type=date],input[type=search],select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);box-shadow:inset 0 1px 2px rgba(16,24,48,.04)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--info);box-shadow:0 0 0 3px var(--info-soft)}
+textarea{min-height:70px;resize:vertical}
+.check{display:flex;align-items:center;gap:8px;font-weight:500}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.stack{display:grid;gap:16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spread{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:18px;box-shadow:var(--sh1)}
+.demo{background:var(--info);color:#fff;font-size:13px;text-align:center;padding:6px 12px}
+
+/* Brand mark */
+.brand{font-family:var(--display);font-weight:800;font-size:19px;display:flex;align-items:center;gap:10px;white-space:nowrap;letter-spacing:-.01em}
+.bars{display:inline-flex;align-items:flex-end;gap:2px;height:16px}
+.bars i{display:block;width:4px;background:var(--charge);border-radius:1px}
+.bars i:nth-child(1){height:5px}.bars i:nth-child(2){height:9px}.bars i:nth-child(3){height:13px}.bars i:nth-child(4){height:16px}
+.bars.big{height:28px;gap:3px}.bars.big i{width:7px;border-radius:2px}
+.bars.big i:nth-child(1){height:9px}.bars.big i:nth-child(2){height:16px}.bars.big i:nth-child(3){height:22px}.bars.big i:nth-child(4){height:28px}
+.bars.xl{height:56px;gap:6px}.bars.xl i{width:13px;border-radius:3px}
+.bars.xl i:nth-child(1){height:16px}.bars.xl i:nth-child(2){height:29px}.bars.xl i:nth-child(3){height:42px}.bars.xl i:nth-child(4){height:56px}
+.bars.live i{animation:sig 1.6s infinite ease-in-out}
+.bars.live i:nth-child(2){animation-delay:.15s}.bars.live i:nth-child(3){animation-delay:.3s}.bars.live i:nth-child(4){animation-delay:.45s}
+@keyframes sig{0%,100%{opacity:.35}40%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.bars.live i{animation:none}}
+
+/* ---------- Staff shell ---------- */
+.shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;background:var(--nav);color:var(--nav-ink);display:flex;flex-direction:column;padding:22px 14px}
+.side .brand{color:var(--nav-on);padding:0 10px 26px}
+.nav{display:grid;gap:2px}
+.nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--r-sm);color:var(--nav-ink);text-decoration:none;font-weight:600}
+.nav a svg{width:20px;height:20px;flex:none}
+.nav a:hover{background:var(--nav-2);color:var(--nav-on)}
+.nav a[aria-current=page]{background:var(--nav-2);color:var(--nav-on);box-shadow:inset 3px 0 0 var(--charge)}
+.count{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;margin-left:auto;border-radius:11px;background:var(--stop);color:#fff;font:700 12px/1 var(--body)}
+.side-foot{margin-top:auto;display:flex;align-items:center;gap:10px;padding:14px 10px 0;border-top:1px solid var(--nav-2)}
+.side-foot .who{min-width:0;line-height:1.3;font-size:13px}
+.side-foot .who b{display:block;color:var(--nav-on);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-foot .btn{margin-left:auto;color:var(--nav-ink)}
+.main-col{min-width:0;display:flex;flex-direction:column}
+.mtop{display:none}
+main{width:100%;max-width:1240px;margin:0 auto;padding:28px 28px 60px}
+.page-head{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-bottom:20px}
+.page-head p{margin-top:4px}
+.tabbar{display:none}
+@media (max-width:900px){
+  .shell{display:block}
+  .side{display:none}
+  .mtop{display:flex;align-items:center;gap:12px;position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--nav);color:var(--nav-on);padding:12px 16px}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:21;background:var(--nav)}
+  .mtop .avatar{margin-left:auto;width:34px;height:34px;font-size:13px}
+  main{padding:18px 14px calc(96px + env(safe-area-inset-bottom,0px))}
+  h1{font-size:26px}
+  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(16,24,48,.06)}
+  .tabbar a,.tabbar button{position:relative;display:grid;justify-items:center;gap:2px;padding:6px 2px;border:0;background:none;color:var(--muted);text-decoration:none;font-size:11px;font-weight:600;cursor:pointer}
+  .tabbar svg{width:22px;height:22px}
+  .tabbar [aria-current=page]{color:var(--ink)}
+  .tabbar [aria-current=page] svg{color:var(--charge);stroke:var(--ink)}
+  .tabbar .count{position:absolute;top:0;left:calc(50% + 6px);margin:0;min-width:18px;height:18px;font-size:11px}
+}
+
+/* ---------- Login ---------- */
+.login{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.login-art{background:var(--nav);color:var(--nav-on);padding:48px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.login-art h1{font-size:clamp(34px,4vw,52px);line-height:1.05;max-width:12ch;margin-top:40px}
+.login-art p{color:var(--nav-ink);max-width:36ch;margin-top:14px;font-size:17px}
+.login-art .bars.xl{position:absolute;right:48px;bottom:48px;opacity:.9}
+.login-form{display:grid;place-items:center;padding:32px 20px}
+.login-form form{width:min(380px,100%)}
+.login-form h2{font-size:26px;margin-bottom:4px}
+.pin{letter-spacing:.4em;font-size:20px!important;font-family:var(--display)}
+.demo-pick{margin-top:22px;padding:14px;border-radius:var(--r-md);background:var(--sunk);border:1px dashed var(--line)}
+@media (max-width:820px){
+  .login{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .login-art{padding:28px 20px}
+  .login-art h1{margin-top:22px;font-size:32px}
+  .login-art .bars.xl{display:none}
+  .login-form{place-items:start center}
+}
+
+/* ---------- Agent ---------- */
+.agent-top{display:flex;align-items:center;gap:12px;background:var(--nav);color:var(--nav-on);padding:12px 18px;position:sticky;top:env(safe-area-inset-top,0px);z-index:20}
+.agent-top .who{margin-left:auto;text-align:right;font-size:13px;line-height:1.3;color:var(--nav-ink)}
+.agent-top .who b{display:block;color:var(--nav-on);font-size:14px}
+.agent-top .btn{color:var(--nav-ink)}
+.agent{max-width:560px;margin:0 auto;padding:22px 16px 60px;display:grid;gap:18px}
+.hello{text-align:center}
+.hello h1{font-size:30px;margin-top:2px}
+.line-chip{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:4px 12px;border-radius:20px;background:var(--surface);border:1px solid var(--line);font-size:14px}
+.signal-btn{display:grid;place-items:center;align-content:center;gap:14px;width:min(260px,72vw);aspect-ratio:1;margin:8px auto 0;border-radius:50%;border:0;cursor:pointer;
+  background:radial-gradient(circle at 50% 35%,var(--charge-2),var(--charge) 70%);color:var(--charge-ink);
+  box-shadow:0 0 0 10px var(--charge-soft),0 0 0 22px color-mix(in srgb,var(--charge-soft) 50%,transparent),var(--sh2)}
+.signal-btn .bars i{background:var(--charge-ink)}
+.signal-btn b{font:800 24px/1.1 var(--display);max-width:9ch;text-align:center}
+.signal-btn:active{transform:scale(.98)}
+.signal-btn:disabled{opacity:.6}
+.hint{text-align:center;margin-top:18px}
+.note-box{text-align:center}
+.note-box summary{cursor:pointer;color:var(--info);font-weight:600;font-size:14px;padding:6px 0;display:inline-block}
+.note-box input{margin-top:6px}
+.status-card{border-radius:var(--r-lg);padding:22px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh1)}
+.status-card.waiting{border-color:color-mix(in srgb,var(--wait) 45%,var(--line));background:linear-gradient(180deg,var(--wait-soft),var(--surface) 70%)}
+.status-card.done{border-color:color-mix(in srgb,var(--go) 45%,var(--line));background:linear-gradient(180deg,var(--go-soft),var(--surface) 70%)}
+.status-card.bad{border-color:color-mix(in srgb,var(--stop) 45%,var(--line));background:linear-gradient(180deg,var(--stop-soft),var(--surface) 70%)}
+.status-card .big{font-family:var(--display);font-weight:800;font-size:40px;letter-spacing:-.02em;line-height:1}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.steps li{position:relative;padding-top:12px;font-size:13px;font-weight:600;color:var(--muted)}
+.steps li::before{content:"";position:absolute;top:0;left:0;right:0;height:5px;border-radius:3px;background:var(--line)}
+.steps li.done{color:var(--ink)}.steps li.done::before{background:var(--go)}
+.steps li.now{color:var(--ink)}.steps li.now::before{background:var(--wait)}
+.steps li.bad{color:var(--stop)}.steps li.bad::before{background:var(--stop)}
+.timer{display:flex;align-items:center;gap:8px;font:700 20px/1 var(--display);font-variant-numeric:tabular-nums}
+.pulse{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--wait);animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--wait) 60%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+.meter{height:8px;border-radius:4px;background:var(--line-2);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--charge);border-radius:4px}
+.meter.hot i{background:var(--stop)}
+.list{display:grid}
+.list .it{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line-2)}
+.list .it:last-child{border-bottom:0}
+
+/* ---------- Chips, avatars ---------- */
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:12px;font-size:12.5px;font-weight:700;background:var(--sunk);color:var(--muted);white-space:nowrap;border:1px solid var(--line-2)}
+.chip.sent{background:var(--go-soft);color:var(--go);border-color:transparent}
+.chip.pending,.chip.ussd,.chip.processing{background:var(--wait-soft);color:var(--wait);border-color:transparent}
+.chip.failed,.chip.declined{background:var(--stop-soft);color:var(--stop);border-color:transparent}
+.net{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.avatar{flex:none;display:inline-grid;place-items:center;width:42px;height:42px;border-radius:50%;color:#fff;font:700 14px/1 var(--display)}
+.who-line{display:flex;gap:12px;align-items:center;min-width:0}
+
+/* ---------- Queue ---------- */
+.live{display:inline-flex;align-items:center;gap:8px}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--go);box-shadow:0 0 0 4px var(--go-soft)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.stat-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px;box-shadow:var(--sh1);display:grid;gap:2px;min-width:0}
+.stat-card span{font-size:13px;color:var(--muted);font-weight:600}
+.stat-card b{font:800 26px/1.1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat-card.hot{background:var(--charge);border-color:var(--charge);color:var(--charge-ink)}
+.stat-card.hot span{color:var(--charge-ink);opacity:.75}
+.stat-card .low{color:var(--stop)}
+#qWallets{display:contents}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden;background:var(--surface);box-shadow:var(--sh1)}
+.seg button{border:0;background:transparent;padding:8px 14px;font-weight:600;cursor:pointer;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true],.seg button[aria-checked=true]{background:var(--ink);color:var(--surface)}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+.routepick{display:grid;gap:6px;justify-items:end}
+.routepick>span{font-size:13px;font-weight:600;color:var(--muted)}
+.sound-off{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 16px;margin-bottom:16px;border-radius:var(--r-md);background:var(--wait-soft);border:1px solid color-mix(in srgb,var(--wait) 40%,transparent)}
+.qgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
+.qgrid aside{position:sticky;top:24px}
+.sec{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px;color:var(--ink-2)}
+.sec .chip{font-size:12px}
+@media (max-width:1100px){.qgrid{grid-template-columns:1fr}.qgrid aside{position:static}}
+
+.ticket{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 18px;box-shadow:var(--sh1);display:grid;gap:14px}
+.ticket::before{content:"";position:absolute;left:-1px;top:16px;bottom:16px;width:4px;border-radius:0 4px 4px 0;background:var(--charge)}
+.ticket.late::before{background:var(--stop)}
+.ticket.ussd::before{background:var(--info)}
+.ticket.processing::before,.ticket.sending::before{background:var(--go)}
+.ticket.sending{background:linear-gradient(180deg,var(--go-soft),var(--surface) 80%)}
+.t-head{display:flex;gap:12px;align-items:center}
+.t-who{min-width:0;flex:1}
+.t-who h3{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-who p{font-size:13px;color:var(--muted)}
+.t-wait{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;background:var(--sunk);color:var(--muted);font:700 14px/1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.t-wait.late{background:var(--stop-soft);color:var(--stop)}
+.t-wait svg{width:14px;height:14px}
+.t-amt{text-align:right;line-height:1.1}
+.t-amt b{display:block;font:800 26px/1 var(--display)}
+.t-usage{display:grid;gap:6px}
+.t-usage .spread{font-size:13px;color:var(--muted)}
+.t-usage b{color:var(--ink)}
+.note{font-size:14px;background:var(--sunk);border-radius:var(--r-sm);padding:8px 12px;border:1px solid var(--line-2)}
+.amt-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.amt-btn{min-height:66px;border:0;border-radius:var(--r-md);background:var(--charge);color:var(--charge-ink);font:800 24px/1 var(--display);cursor:pointer;letter-spacing:-.01em;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+.amt-btn:hover:not(:disabled){background:var(--charge-2)}
+.amt-btn:active:not(:disabled){transform:translateY(1px);box-shadow:inset 0 -1px 0 rgba(0,0,0,.12)}
+.amt-btn:disabled{background:var(--sunk);color:var(--muted);cursor:not-allowed;box-shadow:inset 0 0 0 1px var(--line)}
+@media (max-width:420px){.amt-btn{font-size:20px;min-height:60px}}
+.t-foot{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.code{font-family:var(--display);font-size:24px;font-weight:700;letter-spacing:.03em;background:var(--sunk);border:1px dashed var(--line);border-radius:var(--r-sm);padding:10px 14px;word-break:break-all;color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.done-list{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--sh1);padding:4px 14px}
+.done-list .it>span:first-child{display:flex;gap:10px;align-items:center;min-width:0}
+.done-list .avatar{width:32px;height:32px;font-size:12px}
+.done-list small{display:block}
+.done-list .r{display:grid;justify-items:end;gap:3px}
+.empty{padding:44px 20px;text-align:center;border:2px dashed var(--line);border-radius:var(--r-lg);color:var(--muted);background:color-mix(in srgb,var(--surface) 60%,transparent)}
+.empty h3{color:var(--ink);margin:12px 0 4px}
+.empty .bars i{background:var(--line)}
+
+/* ---------- Dashboard ---------- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:16px 18px;box-shadow:var(--sh1)}
+.kpi b{display:block;font:800 28px/1.15 var(--display);letter-spacing:-.01em}
+.kpi span{font-size:13px;color:var(--muted)}
+.kpi.hero{background:var(--nav);border-color:var(--nav);color:var(--nav-on)}
+.kpi.hero b{color:var(--charge)}
+.kpi.hero span{color:var(--nav-ink)}
+.splitbar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--sunk);margin:9px 0 9px}
+.splitbar i{display:block;height:100%}
+.charts{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.charts .panel{grid-column:span 6;min-width:0}
+.charts .wide{grid-column:span 12}
+@media (max-width:860px){.charts .panel{grid-column:span 12}}
+.chartbox{position:relative;height:260px;margin-top:10px}
+
+/* ---------- Tables ---------- */
+.tablewrap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);box-shadow:var(--sh1)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:11px 14px;border-bottom:1px solid var(--line-2);text-align:left;vertical-align:middle;white-space:nowrap}
+th{font-weight:700;font-size:12.5px;color:var(--muted);background:var(--sunk);position:sticky;top:0;z-index:1;border-bottom:1px solid var(--line)}
+tbody tr:hover td{background:var(--sunk)}
+td.r,th.r{text-align:right}
+tr:last-child td{border-bottom:0}
+tr.err td{background:var(--stop-soft)}
+
+/* ---------- Settings ---------- */
+.settings{max-width:880px}
+.routes{display:grid;gap:8px}
+.route-row{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--sunk);cursor:pointer}
+.route-row small{display:block;color:var(--muted);font-size:13px}
+.route-row:has(input:checked){border-color:var(--ink);background:var(--surface);box-shadow:var(--sh1)}
+.savebar{position:sticky;bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+@media (max-width:900px){.savebar{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+.savebar .btn{box-shadow:var(--sh2)}
+
+/* ---------- Modal, toast, skeleton ---------- */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(10,14,25,.55);display:grid;place-items:center;padding:16px}
+.modal .box{background:var(--surface);border-radius:var(--r-lg);width:min(560px,100%);max-height:90vh;overflow:auto;padding:24px;box-shadow:var(--sh2)}
+.modal.wide .box{width:min(980px,100%)}
+.modal.sheet .box{width:min(520px,100%)}
+.sheet-grip{display:none;width:44px;height:5px;border-radius:3px;background:var(--line);margin:-8px auto 14px}
+@media (max-width:640px){
+  .modal.sheet{place-items:end stretch;padding:0}
+  .modal.sheet .box{width:100%;border-radius:20px 20px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom,0px));animation:up .22s ease-out}
+  .sheet-grip{display:block}
+}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.modal.sheet .box{animation:none}}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--nav);color:#fff;padding:12px 18px;border-radius:var(--r-md);font-weight:600;max-width:calc(100% - 32px);box-shadow:var(--sh2);display:flex;gap:10px;align-items:center}
+.toast::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--go);flex:none}
+.toast.bad{background:var(--stop)}
+.toast.bad::before{background:#fff}
+@media (max-width:900px){.toast{bottom:calc(86px + env(safe-area-inset-bottom,0px))}}
+.pinbox{font-family:var(--display);font-size:34px;font-weight:800;letter-spacing:.2em;background:var(--charge);color:var(--charge-ink);display:inline-block;padding:6px 16px;border-radius:var(--r-sm)}
+.skel{height:18px;border-radius:6px;background:linear-gradient(90deg,var(--sunk),var(--line-2),var(--sunk));background-size:200% 100%;animation:sk 1.2s infinite;margin:10px 0}
+.skel.tall{height:170px;border-radius:var(--r-lg);margin:0}
+@keyframes sk{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
+.btn svg{width:18px;height:18px}
+.req .ask.used b{font-size:22px}
+body.has-demo .side{height:calc(100vh - 32px)}
+.side-foot .who{overflow:hidden}
+.side-foot .who,.side-foot .who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timer .bars i{background:var(--wait)}
+@media (max-width:900px){
+  .page-head{align-items:stretch}
+  .routepick{justify-items:start;width:100%}
+  .routepick .seg{display:flex;width:100%}
+  .routepick .seg button{flex:1}
+  .page-head p.live{font-size:13px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* =========================================================
+   1. CONFIG: paste your Apps Script web app URL here.
+      Leave it empty to run the built-in demo.
+   ========================================================= */
+const API_URL = '';
+
+const DEMO = !API_URL;
+const NET_COLORS = { MTN: '#F2B705', Airtel: '#D7263D', Glo: '#3C9A3C', '9mobile': '#0B6E4F' };
+const STATUS_LABEL = { pending: 'Waiting', processing: 'Sending', ussd: 'Dialling', sent: 'Sent', failed: 'Failed', declined: 'Declined', cancelled: 'Cancelled' };
+const OPEN = ['pending', 'processing', 'ussd'];
+
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+
+const S = {
+  token: store.get('ad_token') || '',
+  user: store.get('ad_user'),
+  settings: null,
+  timer: null,
+  sound: false,
+  seen: new Set(),
+  lastBeep: 0,
+  charts: {},
+  lastQueue: '',
+  lastQ: null,
+  sending: {},
+  agentState: null,
+  dash: { range: '7d', centre: '' },
+  log: { range: '7d', status: '', q: '' }
+};
+
+/* =========================================================
+   2. Shared helpers
+   ========================================================= */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const naira = n => '₦' + Number(n || 0).toLocaleString('en-NG');
+const lagosDay = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date(d));
+const lagosHour = d => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', hour: 'numeric', hourCycle: 'h23' }).format(new Date(d)));
+const clock = d => d ? new Intl.DateTimeFormat('en-NG', { timeZone: 'Africa/Lagos', hour: 'numeric', minute: '2-digit' }).format(new Date(d)) : '';
+const dateTime = d => d ? new Intl.DateTimeFormat('en-NG', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(d)) : '';
+const mins = d => Math.max(0, Math.floor((Date.now() - new Date(d)) / 60000));
+const ago = d => { const m = mins(d); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min ago'; };
+const dur = s => s === '' || s == null ? '' : s < 60 ? s + ' s' : s < 3600 ? Math.round(s / 60) + ' min' : (s / 3600).toFixed(1) + ' h';
+const chip = st => `<span class="chip ${esc(st)}">${esc(STATUS_LABEL[st] || st)}</span>`;
+const netDot = n => `<span class="net" style="background:${NET_COLORS[n] || 'var(--muted)'}"></span>${esc(n)}`;
+const centres = () => String(S.settings?.centres || '').split(',').map(s => s.trim()).filter(Boolean);
+const presets = () => String(S.settings?.presets || '200,500,1000').split(',').map(Number).filter(n => n > 0);
+const isAndroid = /Android/i.test(navigator.userAgent);
+const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+function normPhone(p) {
+  let d = String(p ?? '').replace(/\D/g, '');
+  if (d.startsWith('234') && d.length === 13) d = '0' + d.slice(3);
+  else if (d.length === 10 && /^[789]/.test(d)) d = '0' + d;
+  return /^0[789][01]\d{8}$/.test(d) ? d : '';
+}
+const PREFIX = {
+  MTN: ['0703', '0704', '0706', '0707', '0803', '0806', '0810', '0813', '0814', '0816', '0903', '0906', '0913', '0916', '07025', '07026'],
+  Airtel: ['0701', '0708', '0802', '0808', '0812', '0901', '0902', '0904', '0907', '0911', '0912'],
+  Glo: ['0705', '0805', '0807', '0811', '0815', '0905', '0915'],
+  '9mobile': ['0809', '0817', '0818', '0908', '0909']
+};
+function detectNet(phone) {
+  const p = normPhone(phone); if (!p) return '';
+  for (const n in PREFIX) if (PREFIX[n].includes(p.slice(0, 5))) return n;
+  for (const n in PREFIX) if (PREFIX[n].includes(p.slice(0, 4))) return n;
+  return '';
+}
+function normNet(n, phone) {
+  const s = String(n || '').toLowerCase();
+  if (s.includes('mtn')) return 'MTN';
+  if (s.includes('airtel')) return 'Airtel';
+  if (s.includes('glo')) return 'Glo';
+  if (/9mobile|etisalat|9 mobile|\bt2\b/.test(s)) return '9mobile';
+  return detectNet(phone);
+}
+
+function toast(msg, bad) {
+  $$('.toast').forEach(t => t.remove());
+  const t = document.createElement('div');
+  t.className = 'toast' + (bad ? ' bad' : '');
+  t.setAttribute('role', bad ? 'alert' : 'status');
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), bad ? 5500 : 3000);
+}
+
+function modal(html, wide, sheet) {
+  closeModal();
+  const m = document.createElement('div');
+  m.className = 'modal' + (wide ? ' wide' : '') + (sheet ? ' sheet' : '');
+  m.id = 'modal';
+  m.innerHTML = `<div class="box" role="dialog" aria-modal="true">${html}</div>`;
+  m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) closeModal(); });
+  document.body.appendChild(m);
+  const f = m.querySelector('input,select,textarea,button:not([data-close])');
+  f && f.focus();
+  return m;
+}
+function closeModal() { $('#modal')?.remove(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+function downloadCSV(name, rows) {
+  const csv = rows.map(r => r.map(v => {
+    const s = String(v ?? '');
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function rangeDates(key) {
+  const today = lagosDay(Date.now());
+  const back = n => lagosDay(Date.now() - n * 864e5);
+  if (key === 'today') return [today, today];
+  if (key === '7d') return [back(6), today];
+  if (key === '30d') return [back(29), today];
+  if (key === 'month') return [today.slice(0, 8) + '01', today];
+  if (key === '90d') return [back(89), today];
+  return [back(6), today];
+}
+
+/* =========================================================
+   3. API (real backend or demo)
+   ========================================================= */
+async function api(action, data = {}) {
+  let res;
+  const tok = S.token;
+  if (DEMO) {
+    try { res = { ok: true, data: await Mock.call(action, data, tok) }; }
+    catch (e) { res = { ok: false, error: e.message }; }
+  } else {
+    const r = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action, token: tok, ...data })
+    });
+    res = await r.json();
+  }
+  if (tok !== S.token) return new Promise(() => {}); // user logged out or switched while this was loading
+  if (!res.ok) {
+    if (/session has ended/i.test(res.error)) { logout(); }
+    throw new Error(res.error || 'Something went wrong.');
+  }
+  return res.data;
+}
+
+async function act(btn, fn) {
+  if (btn) btn.disabled = true;
+  try { return await fn(); }
+  catch (e) { toast(e.message, true); }
+  finally { if (btn && btn.isConnected) btn.disabled = false; }
+}
+
+/* =========================================================
+   4. Demo backend (runs only when API_URL is empty)
+   ========================================================= */
+const Mock = (() => {
+  const db = { agents: [], staff: [], requests: [], settings: {
+    presets: '500,1000,2000', maxAmount: '2000', dailyCapDefault: '5000', cooldownMinutes: '30', autoSendAmount: '0',
+    centres: 'Imo,Umuahia', ussdBankName: 'GTBank', ussdTemplate: '*737*{amount}*{phone}#', reminderMinutes: '3',
+    escalateMinutes: '10', appUrl: '', defaultRoute: 'flutterwave', vtpassMode: 'sandbox',
+    providers: { flutterwave: true, vtpass: true }, flwMode: 'test', hasTelegram: true } };
+  let vtWallet = 96300;
+  let wallet = 184500;
+  const first = ['Chiamaka','Emeka','Ngozi','Obinna','Adaeze','Chidi','Ifeoma','Uchenna','Amarachi','Kelechi','Chinonso','Nkechi','Ikenna','Oluchi','Tochukwu','Ebere','Somto','Chisom','Nnamdi','Ogechi','Ifeanyi','Uju','Chukwudi','Amaka','Ugochi','Ekene','Onyinye','Kosi','Munachi','Nneka','Obioma','Chika','Ebuka','Ijeoma','Kenechukwu','Adanna'];
+  const last = ['Okafor','Eze','Nwosu','Okeke','Obi','Nwachukwu','Onyeka','Ibe','Okonkwo','Agu','Anyanwu','Uzor'];
+  const pre = ['0803','0806','0813','0816','0703','0903','0802','0808','0812','0901','0805','0807','0815','0809','0818'];
+  const rnd = n => Math.floor(Math.random() * n);
+  const pick = a => a[rnd(a.length)];
+  let rid = 0;
+
+  first.forEach((f, i) => {
+    const phone = pick(pre) + String(1000000 + rnd(8999999));
+    db.agents.push({ id: 'A' + String(i + 1).padStart(4, '0'), name: f + ' ' + pick(last), phone, network: detectNet(phone),
+      centre: i < 24 ? 'Imo' : 'Umuahia', team: 'Team ' + (1 + (i % 4)), active: i !== 35, dailyCap: '', hasPin: true, pin: '1234' });
+  });
+  db.staff = [
+    { id: 'S0001', name: 'Administrator', loginId: 'admin', role: 'admin', centre: 'All', telegramChatId: '', active: true, pin: '1234' },
+    { id: 'S0002', name: 'Ada (Imo coordinator)', loginId: 'coord-imo', role: 'coordinator', centre: 'Imo', telegramChatId: '1111', active: true, pin: '1234' },
+    { id: 'S0003', name: 'Femi (Umuahia coordinator)', loginId: 'coord-umuahia', role: 'coordinator', centre: 'Umuahia', telegramChatId: '2222', active: true, pin: '1234' }
+  ];
+
+  // 30 days of history
+  const weights = [0, 0, 0, 0, 0, 0, 0, 0, 3, 7, 8, 6, 4, 3, 6, 7, 5, 3, 1, 0, 0, 0, 0, 0];
+  const hourPool = weights.flatMap((w, h) => Array(w).fill(h));
+  for (let d = 29; d >= 0; d--) {
+    const base = new Date(Date.now() - d * 864e5);
+    const dow = new Date(lagosDay(base) + 'T12:00:00+01:00').getDay();
+    if (dow === 0) continue;
+    const count = (dow === 6 ? 20 : 45) + rnd(25);
+    for (let k = 0; k < count; k++) {
+      const a = pick(db.agents.slice(0, 35));
+      const h = pick(hourPool);
+      const t = new Date(lagosDay(base) + 'T' + String(h).padStart(2, '0') + ':' + String(rnd(60)).padStart(2, '0') + ':00+01:00');
+      if (t > Date.now() - 20 * 60000) continue;
+      const r = Math.random();
+      const status = r < 0.88 ? 'sent' : r < 0.93 ? 'declined' : r < 0.97 ? 'failed' : 'cancelled';
+      const method = status === 'sent' || status === 'failed' ? pick(['flutterwave', 'flutterwave', 'vtpass', 'vtpass', 'ussd']) : '';
+      const wait = method === 'ussd' ? 60 + rnd(420) : method ? 25 + rnd(150) : 30 + rnd(300);
+      const amount = pick([500, 500, 500, 1000, 1000, 2000]);
+      db.requests.push({ id: 'R' + (++rid), createdAt: t.toISOString(), agentId: a.id, agentName: a.name, phone: a.phone, network: a.network,
+        centre: a.centre, amount, note: '', status, method, handledBy: a.centre === 'Imo' ? 'Ada (Imo coordinator)' : 'Femi (Umuahia coordinator)',
+        handledAt: t.toISOString(), completedAt: new Date(+t + wait * 1000).toISOString(), detail: status === 'failed' ? 'Provider: transaction failed' : '' });
+    }
+  }
+  db.requests.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+
+  function addLive(agent, minsAgo, amount) {
+    const req = { id: 'R' + (++rid), createdAt: new Date(Date.now() - minsAgo * 60000).toISOString(), agentId: agent.id, agentName: agent.name,
+      phone: agent.phone, network: agent.network, centre: agent.centre, amount: amount || 0, note: '',
+      status: 'pending', method: '', handledBy: '', handledAt: '', completedAt: '', detail: '' };
+    db.requests.push(req);
+    return req;
+  }
+  addLive(db.agents[3], 4);
+  addLive(db.agents[27], 1);
+
+  const tokUser = tok => {
+    const id = String(tok || '').replace('demo:', '');
+    const s = db.staff.find(x => x.id === id);
+    if (s) return { u: s.id, r: s.role, c: s.centre, n: s.name };
+    const a = db.agents.find(x => x.id === id);
+    if (a) return { u: a.id, r: 'agent', c: a.centre, n: a.name };
+    throw new Error('Your session has ended. Log in again.');
+  };
+  const inScope = (u, c) => u.r === 'admin' || u.c === 'All' || u.c === c;
+  const find = (u, id, allowed) => {
+    const r = db.requests.find(x => x.id === id);
+    if (!r || !inScope(u, r.centre)) throw new Error('Request not found.');
+    if (!allowed.includes(r.status)) throw new Error('This request is already ' + r.status + '. Refresh the queue.');
+    return r;
+  };
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const pubAgent = a => { const { pin, ...rest } = a; return clone(rest); };
+  const agentState = id => {
+    const a = db.agents.find(x => x.id === id);
+    const mine = db.requests.filter(r => r.agentId === id);
+    const today = lagosDay(Date.now());
+    const used = mine.filter(r => lagosDay(r.createdAt) === today && ['pending', 'processing', 'ussd', 'sent'].includes(r.status)).reduce((t, r) => t + r.amount, 0);
+    const cap = Number(a.dailyCap) || Number(db.settings.dailyCapDefault) || 0;
+    return { a, mine, used, cap };
+  };
+  const sendApi = (r, by, provider) => {
+    r.status = 'processing'; r.method = provider; r.handledBy = by; r.handledAt = new Date().toISOString(); r.detail = 'Sending through ' + (provider === 'vtpass' ? 'VTpass' : 'Flutterwave');
+    setTimeout(() => {
+      if (Math.random() < 0.93) { r.status = 'sent'; r.detail = (provider === 'vtpass' ? 'Delivered by VTpass' : 'Paid via Flutterwave') + ' (demo)'; if (provider === 'vtpass') vtWallet -= r.amount * 0.97; else wallet -= r.amount; }
+      else { r.status = 'failed'; r.detail = 'Provider: transaction failed (demo)'; }
+      r.completedAt = new Date().toISOString();
+    }, 1800 + rnd(1500));
+  };
+
+  let feed = null;
+  function startFeed() {
+    if (feed) return;
+    feed = setInterval(() => {
+      const free = db.agents.filter(a => a.active && !db.requests.some(r => r.agentId === a.id && OPEN.includes(r.status)));
+      if (free.length && Math.random() < 0.7) addLive(pick(free), 0);
+    }, 35000);
+  }
+
+  const H = {
+    login(b) {
+      const id = String(b.loginId || '').trim().toLowerCase();
+      const s = db.staff.find(x => x.loginId === id);
+      const a = !s && db.agents.find(x => x.phone === normPhone(id));
+      const who = s || a;
+      if (!who || !who.active || who.pin !== String(b.pin)) throw new Error('That login and PIN don\'t match.');
+      return { token: 'demo:' + who.id, user: { id: who.id, role: s ? s.role : 'agent', centre: who.centre, name: who.name } };
+    },
+    me(u) { const a = db.agents.find(x => x.id === u.u); return { id: u.u, role: u.r, centre: u.c, name: u.n, phone: a?.phone, network: a?.network }; },
+    'settings.get'(u) { return u.r === 'agent' ? { presets: db.settings.presets, maxAmount: db.settings.maxAmount } : clone(db.settings); },
+    'settings.save'(u, b) { Object.assign(db.settings, b.settings); return clone(db.settings); },
+    'agent.request'(u, b) {
+      const st = agentState(u.u);
+      if (st.mine.find(r => OPEN.includes(r.status))) throw new Error('You already have a request in progress.');
+      if (st.cap && st.used >= st.cap) throw new Error('You\'ve used your ' + naira(st.cap) + ' daily limit. Speak to your coordinator.');
+      const r = addLive(st.a, 0); r.note = String(b.note || '');
+      const auto = Number(db.settings.autoSendAmount);
+      if (auto) { r.amount = auto; sendApi(r, 'Automatic', db.settings.defaultRoute === 'vtpass' ? 'vtpass' : 'flutterwave'); }
+      else setTimeout(() => { if (r.status === 'pending') { r.amount = 1000; sendApi(r, 'Ada (Imo coordinator)', 'flutterwave'); } }, 9000);
+      return clone(r);
+    },
+    'agent.mine'(u) {
+      const st = agentState(u.u);
+      const list = st.mine.slice(-10).reverse();
+      return clone({ requests: list, usedToday: st.used, cap: st.cap, open: list.find(r => OPEN.includes(r.status)) || null });
+    },
+    'agent.cancel'(u, b) {
+      const r = db.requests.find(x => x.id === b.id && x.agentId === u.u);
+      if (!r || r.status !== 'pending') throw new Error('Your coordinator has already started on this request.');
+      r.status = 'cancelled'; r.completedAt = new Date().toISOString(); r.detail = 'Cancelled by agent';
+      return clone(r);
+    },
+    queue(u) {
+      startFeed();
+      const today = lagosDay(Date.now());
+      const mine = db.requests.filter(r => inScope(u, r.centre));
+      const open = mine.filter(r => OPEN.includes(r.status)).map(r => {
+        const st = agentState(r.agentId);
+        return Object.assign(clone(r), { usedToday: st.used, cap: st.cap });
+      });
+      const done = mine.filter(r => !OPEN.includes(r.status) && lagosDay(r.createdAt) === today).slice(-40).reverse();
+      return clone({ open, done, sentToday: done.filter(r => r.status === 'sent').reduce((t, r) => t + r.amount, 0), serverTime: new Date().toISOString() });
+    },
+    wallet() { return { flutterwave: { balance: Math.round(wallet), mode: 'test' }, vtpass: { balance: Math.round(vtWallet), mode: 'test' } }; },
+    'req.api'(u, b) {
+      const r = find(u, b.id, ['pending']);
+      const st = agentState(r.agentId); const used = st.used - (r.status !== 'pending' ? r.amount : 0);
+      if (st.cap && used + Number(b.amount) > st.cap) throw new Error(r.agentName + ' has ' + naira(Math.max(0, st.cap - used)) + ' left of their ' + naira(st.cap) + ' daily limit.');
+      r.amount = Number(b.amount);
+      sendApi(r, u.n, b.provider || 'flutterwave'); return clone(r);
+    },
+    'req.recheck'(u, b) { return clone(find(u, b.id, ['processing', 'sent', 'failed'])); },
+    'req.ussd'(u, b) {
+      const r = find(u, b.id, ['pending']);
+      const st = agentState(r.agentId); const used = st.used - (r.status !== 'pending' ? r.amount : 0);
+      if (st.cap && used + Number(b.amount) > st.cap) throw new Error(r.agentName + ' has ' + naira(Math.max(0, st.cap - used)) + ' left of their ' + naira(st.cap) + ' daily limit.');
+      r.amount = Number(b.amount);
+      Object.assign(r, { status: 'ussd', method: 'ussd', handledBy: u.n, handledAt: new Date().toISOString(), detail: 'Coordinator dialling' });
+      const out = clone(r);
+      out.ussd = db.settings.ussdTemplate.replace(/\{amount\}/g, r.amount).replace(/\{phone\}/g, r.phone).replace(/\{phone234\}/g, '234' + r.phone.slice(1));
+      return out;
+    },
+    'req.sent'(u, b) { const r = find(u, b.id, ['ussd', 'processing']); Object.assign(r, { status: 'sent', completedAt: new Date().toISOString(), detail: 'Sent by USSD' }); return clone(r); },
+    'req.failed'(u, b) { const r = find(u, b.id, ['ussd', 'processing']); Object.assign(r, { status: 'failed', completedAt: new Date().toISOString(), detail: 'USSD: ' + (b.reason || 'did not go through') }); return clone(r); },
+    'req.release'(u, b) { const r = find(u, b.id, ['ussd']); Object.assign(r, { status: 'pending', method: '', amount: 0, handledBy: '', handledAt: '', detail: 'Returned to queue' }); return clone(r); },
+    'req.decline'(u, b) { const r = find(u, b.id, ['pending']); Object.assign(r, { status: 'declined', completedAt: new Date().toISOString(), handledBy: u.n, detail: b.reason || 'Declined' }); return clone(r); },
+    report(u, b) {
+      const from = new Date(b.from + 'T00:00:00+01:00'), to = new Date(b.to + 'T23:59:59+01:00');
+      const centre = u.r === 'admin' || u.c === 'All' ? b.centre : u.c;
+      const fields = ['id', 't', 'agentId', 'agent', 'phone', 'centre', 'network', 'amount', 'status', 'method', 'wait', 'by', 'detail'];
+      const rows = db.requests.filter(r => { const t = new Date(r.createdAt); return t >= from && t <= to && (!centre || r.centre === centre); })
+        .map(r => [r.id, r.createdAt, r.agentId, r.agentName, r.phone, r.centre, r.network, r.amount, r.status, r.method,
+          r.completedAt ? Math.round((new Date(r.completedAt) - new Date(r.createdAt)) / 1000) : '', r.handledBy, r.detail]);
+      return { fields, rows };
+    },
+    'agents.list'(u) { return db.agents.filter(a => inScope(u, a.centre)).map(pubAgent); },
+    'agents.save'(u, b) {
+      const x = b.agent, phone = normPhone(x.phone);
+      if (!String(x.name || '').trim()) throw new Error('Enter the agent\'s name.');
+      if (!phone) throw new Error('Enter a valid Nigerian mobile number, like 08031234567.');
+      const dup = db.agents.find(a => a.phone === phone && a.id !== x.id);
+      if (dup) throw new Error(phone + ' already belongs to ' + dup.name + '.');
+      const patch = { name: x.name.trim(), phone, network: normNet(x.network, phone), centre: x.centre, team: x.team || '',
+        active: x.active !== false, dailyCap: x.dailyCap === '' ? '' : Number(x.dailyCap) };
+      let pin = String(x.pin || '');
+      if (x.id) {
+        const a = db.agents.find(a => a.id === x.id);
+        if (pin || x.resetPin) { pin = pin || String(1000 + rnd(9000)); a.pin = pin; }
+        Object.assign(a, patch);
+        return { agent: pubAgent(a), pin };
+      }
+      pin = pin || String(1000 + rnd(9000));
+      const a = Object.assign({ id: 'A' + String(db.agents.length + 1).padStart(4, '0'), hasPin: true, pin }, patch);
+      db.agents.push(a);
+      return { agent: pubAgent(a), pin };
+    },
+    'agents.bulk'(u, b) {
+      let added = 0, updated = 0; const skipped = [], pins = [], seen = {};
+      b.rows.forEach((x, i) => {
+        const phone = normPhone(x.phone), name = String(x.name || '').trim();
+        if (!name || !phone) { skipped.push({ row: i + 2, reason: !name ? 'Missing name' : 'Invalid phone number' }); return; }
+        if (seen[phone]) { skipped.push({ row: i + 2, reason: 'Duplicate of row ' + seen[phone] }); return; }
+        seen[phone] = i + 2;
+        const ex = db.agents.find(a => a.phone === phone);
+        const patch = { name, phone, network: normNet(x.network, phone), centre: x.centre || '', team: x.team || '', dailyCap: x.dailyCap === '' || x.dailyCap == null ? '' : Number(x.dailyCap) };
+        if (ex) { if (b.updateExisting) { Object.assign(ex, patch); updated++; } else skipped.push({ row: i + 2, reason: 'Already registered as ' + ex.name }); return; }
+        const pin = String(1000 + rnd(9000));
+        db.agents.push(Object.assign({ id: 'A' + String(db.agents.length + 1).padStart(4, '0'), active: true, hasPin: true, pin }, patch));
+        pins.push({ name, phone, centre: patch.centre, pin }); added++;
+      });
+      return { added, updated, skipped, pins };
+    },
+    'staff.list'() { return db.staff.map(({ pin, ...s }) => clone(s)); },
+    'staff.save'(u, b) {
+      const x = b.staff;
+      if (!x.name || !x.loginId) throw new Error('Enter a name and a login ID.');
+      if (db.staff.find(s => s.loginId === x.loginId.toLowerCase() && s.id !== x.id)) throw new Error('Login ID "' + x.loginId + '" is taken.');
+      let pin = x.pin || '';
+      if (x.id) { const s = db.staff.find(s => s.id === x.id); Object.assign(s, x, { loginId: x.loginId.toLowerCase(), pin: pin || s.pin }); return { ok: true, pin }; }
+      pin = pin || String(1000 + rnd(9000));
+      db.staff.push(Object.assign({}, x, { id: 'S' + String(db.staff.length + 1).padStart(4, '0'), loginId: x.loginId.toLowerCase(), pin }));
+      return { ok: true, pin };
+    }
+  };
+  const roles = { 'agent.request': ['agent'], 'agent.mine': ['agent'], 'agent.cancel': ['agent'], 'agents.save': ['admin'], 'agents.bulk': ['admin'], 'staff.list': ['admin'], 'staff.save': ['admin'], 'settings.save': ['admin'] };
+  return {
+    demoAgent: () => db.agents[0],
+    call(action, b, token) {
+      return new Promise((res, rej) => setTimeout(() => {
+        try {
+          if (action === 'login') return res(H.login(b));
+          const u = tokUser(token);
+          const allow = roles[action] || (['me', 'settings.get'].includes(action) ? ['agent', 'coordinator', 'admin'] : ['coordinator', 'admin']);
+          if (!allow.includes(u.r)) throw new Error('You do not have access to this.');
+          if (!H[action]) throw new Error('Unknown action: ' + action);
+          res(H[action](u, b));
+        } catch (e) { rej(e); }
+      }, 200 + Math.random() * 250));
+    }
+  };
+})();
+
+/* =========================================================
+   5. Session & shell
+   ========================================================= */
+function stopTimer() { clearInterval(S.timer); S.timer = null; }
+
+function logout() {
+  stopTimer();
+  store.del('ad_token'); store.del('ad_user');
+  S.token = ''; S.user = null; S.settings = null;
+  closeModal();
+  renderLogin();
+}
+
+async function boot() {
+  if (!S.token || !S.user) return renderLogin();
+  try { S.settings = await api('settings.get'); }
+  catch (e) { return renderLogin(); }
+  if (S.user.role === 'agent') renderAgent();
+  else renderStaff();
+}
+
+function demoBanner() {
+  document.body.classList.toggle('has-demo', DEMO);
+  return DEMO ? `<div class="demo">Demo mode: sample data, nothing is saved and no airtime is sent.</div>` : '';
+}
+
+const ICON = {
+  queue: '<path d="M4 13h4l2 3h4l2-3h4"/><path d="M5.5 5h13L20 13v6H4v-6z"/>',
+  dashboard: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>',
+  requests: '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+  agents: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.8c1.8.7 3 2.4 3.5 5.2"/>',
+  staff: '<path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+  logout: '<path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h10"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+};
+const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+
+function renderLogin() {
+  const demoTips = DEMO ? `
+    <div class="demo-pick">
+      <p class="small"><b>Try the demo.</b> The PIN is 1234 for everyone.</p>
+      <div class="row" style="margin-top:10px">
+        <button type="button" class="btn sm" data-demo="admin">Admin</button>
+        <button type="button" class="btn sm" data-demo="coord-imo">Imo coordinator</button>
+        <button type="button" class="btn sm" data-demo="${Mock.demoAgent().phone}">An agent</button>
+      </div>
+    </div>` : '';
+  $('#app').innerHTML = `${demoBanner()}
+    <div class="login">
+      <section class="login-art">
+        <div class="brand"><span class="bars"><i></i><i></i><i></i><i></i></span>Airtime Desk</div>
+        <div>
+          <h1>Airtime for every seat, in one tap.</h1>
+          <p>Agents ask from their desk. Coordinators send from their phone. Every naira is on the record.</p>
+        </div>
+        <span class="bars xl" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      </section>
+      <section class="login-form">
+        <form id="loginForm" autocomplete="on" class="stack">
+          <div><h2>Log in</h2><p class="muted">Agents use their work phone number. Coordinators use their login ID.</p></div>
+          <label class="f">Phone number or login ID<input type="text" name="loginId" autocomplete="username" required></label>
+          <label class="f">PIN<input type="password" name="pin" class="pin" inputmode="numeric" autocomplete="current-password" required></label>
+          <button class="btn primary block" type="submit" style="min-height:48px">Log in</button>
+          ${demoTips}
+        </form>
+      </section>
+    </div>`;
+  const form = $('#loginForm');
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    await act(form.querySelector('button[type=submit]'), async () => {
+      const r = await api('login', { loginId: form.loginId.value, pin: form.pin.value });
+      S.token = r.token; S.user = r.user;
+      store.set('ad_token', r.token); store.set('ad_user', r.user);
+      boot();
+    });
+  });
+  $$('[data-demo]').forEach(b => b.onclick = () => { form.loginId.value = b.dataset.demo; form.pin.value = '1234'; form.requestSubmit(); });
+}
+
+function topBar() {
+  return `${demoBanner()}
+  <header class="agent-top">
+    <div class="brand"><span class="bars"><i></i><i></i><i></i><i></i></span>Airtime Desk</div>
+    <div class="who"><b>${esc(S.user.name)}</b>${esc(S.user.centre)}</div>
+    <button class="btn sm ghost" id="logoutBtn" aria-label="Log out">${icon('logout')}</button>
+  </header>`;
+}
+
+/* =========================================================
+   6. Agent screen
+   ========================================================= */
+function since(iso) {
+  const s = Math.max(0, Math.floor((Date.now() - new Date(iso)) / 1000));
+  if (s < 600) return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  const m = Math.floor(s / 60);
+  return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
+}
+const initials = n => String(n || '?').replace(/[^\p{L}\s]/gu, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+const AV = ['#2D5BD7', '#0F8B6C', '#B76E00', '#8E44AD', '#C8333B', '#1A7F99', '#5B6478'];
+const avatar = n => { let x = 0; for (const c of String(n)) x = (x * 31 + c.charCodeAt(0)) % 997; return `<span class="avatar" style="background:${AV[x % AV.length]}" aria-hidden="true">${esc(initials(n))}</span>`; };
+
+function renderAgent() {
+  stopTimer();
+  const first = esc(String(S.user.name).split(' ')[0]);
+  $('#app').innerHTML = `${topBar()}
+    <main class="agent">
+      <section id="agentHome">
+        <div class="hello">
+          <p class="muted">Hi ${first}</p>
+          <h1>Out of airtime?</h1>
+          <span class="line-chip" id="lineChip"></span>
+        </div>
+        <button class="signal-btn" id="getBtn">
+          <span class="bars xl" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <b>Request airtime</b>
+        </button>
+        <p class="hint muted small">Your coordinator is alerted at once and sends it to your line.</p>
+        <details class="note-box"><summary>Add a note for your coordinator</summary>
+          <input type="text" id="agentNote" maxlength="140" placeholder="For example: on a long client call"></details>
+      </section>
+      <div id="agentStatus"></div>
+      <section class="panel">
+        <div class="spread"><h3>Your airtime</h3><span class="small muted" id="capText"></span></div>
+        <div class="meter" style="margin:12px 0 6px"><i id="capBar" style="width:0"></i></div>
+        <div class="list" id="agentHistory"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+      </section>
+    </main>`;
+  $('#logoutBtn').onclick = logout;
+  api('me').then(me => { const c = $('#lineChip'); if (c && me.phone) c.innerHTML = `${netDot(me.network)} <span class="num">${esc(me.phone)}</span>`; else if (c) c.remove(); }).catch(() => {});
+  $('#getBtn').onclick = e => act(e.currentTarget, async () => {
+    await api('agent.request', { note: $('#agentNote').value });
+    $('#agentNote').value = '';
+    toast('Request sent. Your coordinator has been alerted.');
+    refreshAgent();
+  });
+  refreshAgent();
+}
+
+function tracker(step, bad) {
+  const steps = ['Requested', 'With coordinator', bad ? (bad === 'declined' ? 'Declined' : 'Failed') : 'Sent'];
+  return `<ol class="steps">${steps.map((s, i) => `<li class="${i < step ? 'done' : i === step ? (bad && i === 2 ? 'bad' : 'now') : ''}">${s}</li>`).join('')}</ol>`;
+}
+
+async function refreshAgent() {
+  let d;
+  try { d = await api('agent.mine'); } catch (e) { toast(e.message, true); return; }
+  S.agentState = d;
+  const box = $('#agentStatus'); if (!box) return;
+  const last = d.requests[0];
+  const r = d.open || (last && mins(last.completedAt || last.createdAt) < 10 ? last : null);
+  $('#agentHome').classList.toggle('hidden', !!d.open);
+  if (!r || r.status === 'cancelled') box.innerHTML = '';
+  else if (r.status === 'pending') box.innerHTML = `
+    <div class="status-card waiting stack">
+      ${tracker(1)}
+      <div class="spread"><div class="big">Requested</div><div class="timer"><span class="bars big live" aria-hidden="true"><i></i><i></i><i></i><i></i></span> <span data-since="${r.createdAt}">${since(r.createdAt)}</span></div></div>
+      <p class="muted">Waiting for your coordinator to send it. Keep working; this screen updates itself.</p>
+      <p class="small muted">Going to ${esc(r.phone)} (${esc(r.network)})</p>
+      <div><button class="btn sm" id="cancelBtn">Cancel request</button></div>
+    </div>`;
+  else if (r.status === 'processing' || r.status === 'ussd') box.innerHTML = `
+    <div class="status-card waiting stack">
+      ${tracker(2)}
+      <div class="spread"><div class="big">${r.amount ? naira(r.amount) : 'Sending'}</div><div class="timer"><span class="pulse"></span> Sending</div></div>
+      <p class="muted">${esc(r.handledBy || 'Your coordinator')} is sending it to ${esc(r.phone)} now.</p>
+    </div>`;
+  else if (r.status === 'sent') box.innerHTML = `
+    <div class="status-card done stack">
+      ${tracker(3)}
+      <div class="big">${naira(r.amount)}</div>
+      <p>Sent to ${esc(r.phone)} at ${clock(r.completedAt)}. It can take a minute to show on your line.</p>
+    </div>`;
+  else box.innerHTML = `
+    <div class="status-card bad stack">
+      ${tracker(2, r.status)}
+      <b>${r.status === 'declined' ? 'Your request was declined' : 'The airtime didn\'t go through'}</b>
+      <p>${esc(r.detail)}</p>
+      <p class="small muted">${r.status === 'failed' ? 'You can ask again.' : 'Speak to your coordinator if this seems wrong.'}</p>
+    </div>`;
+  const cb = $('#cancelBtn');
+  if (cb) cb.onclick = e => act(e.currentTarget, async () => { await api('agent.cancel', { id: r.id }); refreshAgent(); });
+
+  $('#capText').textContent = d.cap ? `${naira(d.usedToday)} of ${naira(d.cap)} used today` : `${naira(d.usedToday)} used today`;
+  $('#capBar').style.width = d.cap ? Math.min(100, d.usedToday / d.cap * 100) + '%' : '0';
+  $('#agentHistory').innerHTML = d.requests.length ? d.requests.map(x => `
+    <div class="it"><span><b class="num">${x.amount ? naira(x.amount) : 'Request'}</b> <span class="muted small">${dateTime(x.createdAt)}</span></span>${chip(x.status)}</div>`).join('')
+    : '<p class="muted small">Your requests will show here.</p>';
+
+  stopTimer();
+  if (d.open) S.timer = setInterval(refreshAgent, 6000);
+}
+
+/* =========================================================
+   7. Staff shell & tabs
+   ========================================================= */
+const TABS = [
+  { id: 'queue', label: 'Queue', roles: ['coordinator', 'admin'] },
+  { id: 'dashboard', label: 'Dashboard', roles: ['coordinator', 'admin'] },
+  { id: 'requests', label: 'Requests', roles: ['coordinator', 'admin'] },
+  { id: 'agents', label: 'Agents', roles: ['coordinator', 'admin'] },
+  { id: 'staff', label: 'Coordinators', roles: ['admin'] },
+  { id: 'settings', label: 'Settings', roles: ['admin'] }
+];
+
+function currentTab() {
+  const t = location.hash.replace('#', '');
+  return TABS.find(x => x.id === t && x.roles.includes(S.user.role)) ? t : 'queue';
+}
+
+function renderStaff() {
+  const tab = currentTab();
+  const mine = TABS.filter(t => t.roles.includes(S.user.role));
+  const navLinks = mine.map(t => `<a href="#${t.id}" ${t.id === tab ? 'aria-current="page"' : ''}>${icon(t.id)}<span>${t.label}</span>${t.id === 'queue' ? '<span class="count hidden" data-qcount></span>' : ''}</a>`).join('');
+  const primary = mine.slice(0, 4);
+  const tabbar = primary.map(t => `<a href="#${t.id}" ${t.id === tab ? 'aria-current="page"' : ''}>${icon(t.id)}${t.label}${t.id === 'queue' ? '<span class="count hidden" data-qcount></span>' : ''}</a>`).join('')
+    + `<button id="moreBtn" ${mine.slice(4).some(t => t.id === tab) ? 'aria-current="page"' : ''}>${icon('more')}More</button>`;
+  const role = S.user.role === 'admin' ? 'Admin' : 'Coordinator';
+  $('#app').innerHTML = `${demoBanner()}
+    <div class="shell">
+      <aside class="side">
+        <div class="brand"><span class="bars"><i></i><i></i><i></i><i></i></span>Airtime Desk</div>
+        <nav class="nav" aria-label="Main">${navLinks}</nav>
+        <div class="side-foot">${avatar(S.user.name)}<div class="who"><b>${esc(S.user.name)}</b>${role}${S.user.centre && S.user.centre !== 'All' ? ', ' + esc(S.user.centre) : ', all centres'}</div>
+          <button class="btn sm ghost" id="logoutBtn" aria-label="Log out" title="Log out">${icon('logout')}</button></div>
+      </aside>
+      <div class="main-col">
+        <header class="mtop"><div class="brand"><span class="bars"><i></i><i></i><i></i><i></i></span>Airtime Desk</div>${avatar(S.user.name)}</header>
+        <main id="view"></main>
+      </div>
+      <nav class="tabbar" aria-label="Main">${tabbar}</nav>
+    </div>`;
+  $('#logoutBtn').onclick = logout;
+  $('#moreBtn').onclick = () => {
+    const m = modal(`<div class="sheet-grip" aria-hidden="true"></div>
+      <div class="who-line" style="margin-bottom:16px">${avatar(S.user.name)}<div><h2>${esc(S.user.name)}</h2><p class="small muted">${role}</p></div></div>
+      <div class="stack" style="gap:8px">
+        ${mine.slice(4).map(t => `<a class="btn block" href="#${t.id}" style="justify-content:flex-start">${icon(t.id)} ${t.label}</a>`).join('')}
+        <button class="btn block" id="sheetLogout" style="justify-content:flex-start">${icon('logout')} Log out</button>
+      </div>`, false, true);
+    $$('a', m).forEach(a => a.addEventListener('click', closeModal));
+    $('#sheetLogout', m).onclick = logout;
+  };
+  Object.values(S.charts).forEach(c => c.destroy()); S.charts = {};
+  stopTimer();
+  ({ queue: viewQueue, dashboard: viewDashboard, requests: viewRequests, agents: viewAgents, staff: viewStaff, settings: viewSettings })[tab]();
+  if (tab !== 'queue') { S.timer = setInterval(() => pollQueue(false), 15000); pollQueue(false); }
+}
+window.addEventListener('hashchange', () => { if (S.user && S.user.role !== 'agent') renderStaff(); });
+
+/* ---------- Alert sound ---------- */
+let AC = null;
+function beep() {
+  if (!S.sound) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime;
+    [0, 0.2, 0.4].forEach(d => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'square'; o.frequency.value = d === 0.4 ? 1175 : 880;
+      g.gain.setValueAtTime(0.0001, t + d);
+      g.gain.exponentialRampToValueAtTime(0.2, t + d + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.16);
+      o.connect(g).connect(AC.destination); o.start(t + d); o.stop(t + d + 0.17);
+    });
+  } catch (e) {}
+  navigator.vibrate && navigator.vibrate([180, 80, 180]);
+  S.lastBeep = Date.now();
+}
+
+async function pollQueue(render) {
+  let q;
+  try { q = await api('queue'); } catch (e) { if (render) toast(e.message, true); return null; }
+  const pending = q.open.filter(r => r.status === 'pending');
+  const fresh = pending.filter(r => !S.seen.has(r.id));
+  pending.forEach(r => S.seen.add(r.id));
+  if (fresh.length) beep();
+  else if (pending.length && Date.now() - S.lastBeep > 20000) beep();
+  $$('[data-qcount]').forEach(c => { c.textContent = pending.length; c.classList.toggle('hidden', !pending.length); });
+  document.title = (pending.length ? `(${pending.length}) ` : '') + 'Airtime Desk';
+  return q;
+}
+
+/* ---------- Queue ---------- */
+const ROUTES = [
+  { id: 'flutterwave', label: 'Flutterwave', auto: true },
+  { id: 'vtpass', label: 'VTpass', auto: true },
+  { id: 'ussd', label: 'USSD', auto: false }
+];
+const routeLabel = m => ({ vtpass: 'VTpass', flutterwave: 'Flutterwave', ussd: 'USSD', api: 'Automatic' }[m] || m || '');
+const routeOn = id => id === 'ussd' || !!(S.settings.providers || {})[id];
+function chosenRoute() {
+  const saved = store.get('ad_route');
+  if (saved && routeOn(saved)) return saved;
+  const d = S.settings.defaultRoute;
+  return routeOn(d) ? d : (ROUTES.find(r => routeOn(r.id)) || ROUTES[2]).id;
+}
+
+async function viewQueue() {
+  $('#view').innerHTML = `
+    <div class="page-head">
+      <div><h1>Queue</h1><p class="muted live"><i></i>Live. Requests appear here the moment agents tap.</p></div>
+      <div class="routepick"><span>Send by</span>
+        <div class="seg" role="radiogroup" aria-label="Send by">
+          ${ROUTES.map(x => `<button role="radio" data-route="${x.id}" aria-checked="${x.id === chosenRoute()}" ${routeOn(x.id) ? '' : 'disabled title="Not set up"'}>${x.label}</button>`).join('')}
+        </div></div>
+    </div>
+    <div class="sound-off ${S.sound ? 'hidden' : ''}" id="soundBanner" role="status">
+      <span><b>Alert sound is off.</b> Turn it on so you hear new requests.</span>
+      <button class="btn charge sm" id="soundOn">Turn on sound</button>
+    </div>
+    <div class="stats">
+      <div class="stat-card hot"><span>Waiting now</span><b id="qWaiting">–</b></div>
+      <div class="stat-card"><span>Sent today</span><b id="qSent">–</b></div>
+      <div id="qWallets"></div>
+    </div>
+    <div class="qgrid">
+      <section><h2 class="sec">Waiting for airtime</h2><div id="openList" class="stack"><div class="skel tall"></div><div class="skel tall"></div></div></section>
+      <aside><div class="spread" style="margin-bottom:10px"><h2 class="sec" style="margin:0">Done today</h2>
+        <button class="btn sm ghost ${S.sound ? '' : 'hidden'}" id="soundOff">Mute alerts</button></div>
+        <div id="doneList" class="done-list list"></div></aside>
+    </div>`;
+  const setSound = on => {
+    S.sound = on;
+    if (on) { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); S.lastBeep = 0; beep(); }
+    $('#soundBanner').classList.toggle('hidden', on); $('#soundOff').classList.toggle('hidden', !on);
+  };
+  $('#soundOn').onclick = () => setSound(true);
+  $('#soundOff').onclick = () => setSound(false);
+  $$('.routepick [data-route]').forEach(b => b.onclick = () => {
+    store.set('ad_route', b.dataset.route);
+    $$('.routepick [data-route]').forEach(x => x.setAttribute('aria-checked', x === b));
+    S.lastQueue = ''; renderOpen();
+  });
+  loadWallet();
+  S.lastQueue = '';
+  await refreshQueue();
+  if (currentTab() !== 'queue' || !$('#openList')) return;
+  stopTimer();
+  S.timer = setInterval(refreshQueue, 8000);
+}
+
+async function loadWallet() {
+  const el = $('#qWallets'); if (!el) return;
+  const p = S.settings.providers || {};
+  if (!p.vtpass && !p.flutterwave) { el.innerHTML = `<div class="stat-card"><span>Sending</span><b style="font-size:20px">USSD only</b></div>`; return; }
+  try {
+    const w = await api('wallet');
+    el.innerHTML = ['flutterwave', 'vtpass'].filter(k => w[k]).map(k => {
+      const x = w[k];
+      return `<div class="stat-card" title="${esc(x.error || '')}"><span>${routeLabel(k)} balance${x.mode === 'test' ? ' (test)' : ''}</span>
+        <b class="${x.balance < 10000 ? 'low' : ''}">${x.error ? 'Unavailable' : naira(x.balance)}</b></div>`;
+    }).join('');
+  } catch (e) {}
+}
+
+async function refreshQueue() {
+  const q = await pollQueue(true);
+  if (!q || !$('#openList')) return;
+  S.lastQ = q;
+  $('#qWaiting').textContent = q.open.filter(r => r.status === 'pending').length;
+  $('#qSent').textContent = naira(q.sentToday);
+  const key = JSON.stringify(q.open.map(r => [r.id, r.status, r.detail, r.amount])) + '|' + Object.keys(S.sending).join() + '|' + q.done.length;
+  if (key === S.lastQueue) return;
+  S.lastQueue = key;
+  renderOpen();
+  $('#doneList').innerHTML = q.done.length ? q.done.map(r => `
+    <div class="it"><span>${avatar(r.agentName)}<span style="min-width:0"><b>${esc(r.agentName)}</b><small class="muted">${clock(r.createdAt)}${r.method ? ', ' + routeLabel(r.method) : ''}</small></span></span>
+    <span class="r"><b class="num">${r.amount ? naira(r.amount) : '–'}</b>${chip(r.status)}</span></div>`).join('')
+    : '<p class="muted small" style="padding:14px 0">Requests you handle today show here.</p>';
+}
+
+function renderOpen() {
+  const q = S.lastQ; if (!q || !$('#openList')) return;
+  const list = q.open.slice().sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  $('#openList').innerHTML = list.length ? list.map(reqCard).join('') :
+    `<div class="empty"><span class="bars big"><i></i><i></i><i></i><i></i></span><h3>All caught up</h3><p>New requests appear here${S.sound ? ' with a beep' : ''}. Keep this page open.</p></div>`;
+  wireCards();
+}
+
+function reqCard(r) {
+  const late = r.status === 'pending' && mins(r.createdAt) >= Number(S.settings.reminderMinutes || 3);
+  const head = (right) => `
+    <div class="t-head">${avatar(r.agentName)}
+      <div class="t-who"><h3>${esc(r.agentName)}</h3><p>${esc(r.centre)}, ${netDot(r.network)} <span class="num">${esc(r.phone)}</span></p></div>
+      ${right}
+    </div>
+    ${r.note ? `<p class="note">“${esc(r.note)}”</p>` : ''}`;
+  const waitPill = `<span class="t-wait ${late ? 'late' : ''}" title="Time waiting">${icon('clock')}<span data-since="${r.createdAt}">${since(r.createdAt)}</span></span>`;
+  const amtPill = `<div class="t-amt"><span class="small muted">Sending</span><b>${naira(r.amount)}</b></div>`;
+  const sending = S.sending[r.id];
+  if (r.status === 'pending' && sending) return `<article class="ticket sending" data-id="${r.id}">${head(`<div class="t-amt"><span class="small muted">Sending</span><b>${naira(sending.amount)}</b></div>`)}
+    <p class="row"><span class="pulse"></span>Sending by ${routeLabel(sending.route)}…</p></article>`;
+  if (r.status === 'pending') {
+    const left = r.cap ? Math.max(0, r.cap - (r.usedToday || 0)) : Infinity;
+    const pct = r.cap ? Math.min(100, (r.usedToday || 0) / r.cap * 100) : 0;
+    const route = chosenRoute();
+    return `<article class="ticket ${late ? 'late' : ''}" data-id="${r.id}">${head(waitPill)}
+    <div class="t-usage">
+      <div class="spread"><span>Used today <b>${naira(r.usedToday || 0)}</b>${r.cap ? ` of ${naira(r.cap)}` : ''}</span>${r.cap ? `<span>${naira(left)} left</span>` : ''}</div>
+      ${r.cap ? `<div class="meter ${pct >= 80 ? 'hot' : ''}"><i style="width:${pct}%"></i></div>` : ''}
+    </div>
+    <div class="amt-btns" role="group" aria-label="Send amount by ${routeLabel(route)}">
+      ${presets().map(a => `<button class="amt-btn" data-do="amt" data-amt="${a}" ${a > left ? 'disabled title="Over daily limit"' : ''}>${naira(a)}</button>`).join('')}
+    </div>
+    <div class="t-foot"><span>Tap an amount to send it now by <b>${routeLabel(route)}</b></span>
+      <button class="btn sm danger" data-do="decline">Decline</button></div>
+    </article>`;
+  }
+  if (r.status === 'processing') {
+    const stuck = mins(r.handledAt || r.createdAt) >= 2;
+    return `<article class="ticket processing" data-id="${r.id}">${head(amtPill)}
+    <p class="row small"><span class="pulse"></span>${esc(r.detail || 'Sending through ' + routeLabel(r.method))}</p>
+    <div class="acts">
+      <button class="btn sm" data-do="recheck">Check status</button>
+      ${stuck ? `<span class="small muted">Checked the ${routeLabel(r.method)} dashboard?</span>
+      <button class="btn sm go" data-do="sent">It went through</button><button class="btn sm" data-do="failed">It didn't</button>` : ''}
+    </div></article>`;
+  }
+  const code = ussdFor(r);
+  return `<article class="ticket ussd" data-id="${r.id}">${head(amtPill)}
+    <div class="code" aria-label="USSD code">${esc(code)}</div>
+    <p class="small muted">${esc(r.handledBy)} is dialling. ${isIOS ? 'iPhones can\'t open USSD from a link: copy the code and paste it in the Phone app.' : 'Press call in the dialer, then enter your bank PIN.'}</p>
+    <div class="acts">
+      ${isIOS ? '' : `<a class="btn charge" href="tel:${encodeURIComponent(code)}">Open dialer again</a>`}
+      <button class="btn" data-do="copy" data-code="${esc(code)}">Copy code</button>
+      <button class="btn go" data-do="sent">Mark as sent</button>
+      <button class="btn" data-do="failed">Didn't go through</button>
+      <button class="btn ghost" data-do="release">Back to queue</button>
+    </div></article>`;
+}
+
+function ussdFor(r) {
+  return String(S.settings.ussdTemplate || '').replace(/\{amount\}/g, r.amount).replace(/\{phone\}/g, r.phone).replace(/\{phone234\}/g, '234' + String(r.phone).slice(1));
+}
+
+function wireCards() {
+  $$('#openList [data-do]').forEach(b => b.onclick = async () => {
+    const id = b.closest('[data-id]').dataset.id, what = b.dataset.do;
+    const r = S.lastQ.open.find(x => x.id === id);
+    if (what === 'amt') { if (b.disabled || S.sending[id]) return; return startSend(r, Number(b.dataset.amt), chosenRoute()); }
+    if (what === 'copy') {
+      try { await navigator.clipboard.writeText(b.dataset.code); toast('Code copied'); } catch (_) { toast('Copy failed. Select the code and copy it.', true); }
+      return;
+    }
+    if (what === 'decline') return declineDialog(id);
+    const map = { sent: 'req.sent', failed: 'req.failed', release: 'req.release', recheck: 'req.recheck' };
+    await act(b, async () => {
+      await api(map[what], { id });
+      if (what === 'sent') toast('Marked as sent');
+      S.lastQueue = '';
+      await refreshQueue();
+    });
+  });
+}
+
+async function startSend(r, amount, route) {
+  if (route === 'ussd') {
+    S.sending[r.id] = { amount, route }; S.lastQueue = ''; renderOpen();
+    try {
+      const out = await api('req.ussd', { id: r.id, amount });
+      if (!isIOS) { const a = document.createElement('a'); a.href = 'tel:' + encodeURIComponent(out.ussd); a.click(); }
+      else { try { await navigator.clipboard.writeText(out.ussd); toast('Code copied. Paste it in the Phone app.'); } catch (_) {} }
+    } catch (e) { toast(e.message, true); }
+    delete S.sending[r.id];
+    S.lastQueue = ''; return refreshQueue();
+  }
+  S.sending[r.id] = { amount, route };
+  S.lastQueue = ''; renderOpen();
+  commitSend(r, amount, route);
+}
+
+async function commitSend(r, amount, route) {
+  try {
+    const out = await api('req.api', { id: r.id, provider: route, amount });
+    if (out.status === 'sent') toast(`${naira(out.amount)} sent to ${out.agentName.split(' ')[0]}`);
+    else if (out.status === 'failed') toast(out.detail, true);
+    else toast(`Sending ${naira(out.amount)}…`);
+  } catch (e) { toast(e.message, true); }
+  delete S.sending[r.id];
+  S.lastQueue = '';
+  await refreshQueue();
+  loadWallet();
+}
+
+function declineDialog(id) {
+  const m = modal(`
+    <h2>Decline this request?</h2>
+    <p class="muted" style="margin:6px 0 16px">The agent sees your reason on their screen.</p>
+    <form class="stack" id="declineForm">
+      <label class="check"><input type="radio" name="reason" value="You've reached today's airtime limit." checked> Daily limit reached</label>
+      <label class="check"><input type="radio" name="reason" value="You received airtime recently. Please wait a bit."> Too soon since the last top-up</label>
+      <label class="check"><input type="radio" name="reason" value="Please see me at my desk."> Come and see me</label>
+      <label class="check"><input type="radio" name="reason" value="other"> Other</label>
+      <input type="text" name="other" placeholder="Type a reason" maxlength="140">
+      <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-close>Keep it</button><button class="btn primary">Decline request</button></div>
+    </form>`, false, true);
+  $('#declineForm', m).onsubmit = e => {
+    e.preventDefault();
+    const f = e.target;
+    const reason = f.reason.value === 'other' ? (f.other.value || 'Declined') : f.reason.value;
+    act(f.querySelector('.btn.primary'), async () => {
+      await api('req.decline', { id, reason });
+      closeModal(); toast('Request declined'); S.lastQueue = ''; refreshQueue();
+    });
+  };
+}
+
+/* ---------- Shared: range controls & report data ---------- */
+function rangeControls(state, includeCentre) {
+  const opts = [['today', 'Today'], ['7d', '7 days'], ['30d', '30 days'], ['month', 'This month'], ['90d', '90 days']];
+  const canPickCentre = includeCentre && (S.user.role === 'admin' || S.user.centre === 'All') && centres().length > 1;
+  return `<div class="row">
+    <div class="seg" role="group" aria-label="Date range">${opts.map(([k, l]) => `<button data-range="${k}" aria-pressed="${state.range === k}">${l}</button>`).join('')}</div>
+    ${canPickCentre ? `<select id="centrePick" style="width:auto"><option value="">All centres</option>${centres().map(c => `<option ${state.centre === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>` : ''}
+  </div>`;
+}
+
+async function loadReport(state) {
+  const [from, to] = rangeDates(state.range);
+  const d = await api('report', { from, to, centre: state.centre || '' });
+  return d.rows.map(r => Object.fromEntries(d.fields.map((f, i) => [f, r[i]])));
+}
+
+/* ---------- Dashboard ---------- */
+async function viewDashboard() {
+  $('#view').innerHTML = `
+    <div class="stack">
+      <div class="page-head"><h1>Airtime spend</h1>${rangeControls(S.dash, true)}</div>
+      <div id="dashBody"><p class="muted">Loading…</p></div>
+    </div>`;
+  $$('[data-range]').forEach(b => b.onclick = () => { S.dash.range = b.dataset.range; viewDashboard(); });
+  const cp = $('#centrePick'); if (cp) cp.onchange = () => { S.dash.centre = cp.value; viewDashboard(); };
+  let rows;
+  try { rows = await loadReport(S.dash); } catch (e) { $('#dashBody').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  drawDashboard(rows);
+}
+
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+function drawDashboard(rows) {
+  const sent = rows.filter(r => r.status === 'sent');
+  const total = sent.reduce((t, r) => t + r.amount, 0);
+  const waits = sent.map(r => Number(r.wait)).filter(n => n >= 0).sort((a, b) => a - b);
+  const median = waits.length ? waits[Math.floor(waits.length / 2)] : '';
+  const problems = rows.filter(r => r.status === 'failed' || r.status === 'declined').length;
+  const byRoute = {}; sent.forEach(r => byRoute[r.method || 'api'] = (byRoute[r.method || 'api'] || 0) + r.amount);
+  const routeKeys = ['flutterwave', 'vtpass', 'ussd', 'api'].filter(k => byRoute[k]);
+  const RC = { flutterwave: css('--charge'), vtpass: css('--info'), ussd: css('--ink'), api: css('--muted') };
+  const agents = {};
+  sent.forEach(r => {
+    const a = agents[r.agentId] = agents[r.agentId] || { name: r.agent, centre: r.centre, n: 0, amt: 0 };
+    a.n++; a.amt += r.amount;
+  });
+  const agentList = Object.values(agents).sort((a, b) => b.amt - a.amt);
+  const avgAgent = agentList.length ? total / agentList.length : 0;
+
+  // days in range
+  const [from, to] = rangeDates(S.dash.range);
+  const days = [];
+  for (let d = new Date(from + 'T12:00:00+01:00'); lagosDay(d) <= to; d = new Date(+d + 864e5)) days.push(lagosDay(d));
+  const byDay = Object.fromEntries(days.map(d => [d, {}]));
+  sent.forEach(r => { const k = lagosDay(r.t), m = r.method || 'api'; if (byDay[k]) byDay[k][m] = (byDay[k][m] || 0) + r.amount; });
+  const byHour = Array(24).fill(0); rows.forEach(r => byHour[lagosHour(r.t)]++);
+  const firstH = Math.min(8, byHour.findIndex(v => v > 0) < 0 ? 8 : byHour.findIndex(v => v > 0));
+  const lastH = Math.max(18, 23 - [...byHour].reverse().findIndex(v => v > 0));
+  const byNet = {}; sent.forEach(r => byNet[r.network] = (byNet[r.network] || 0) + r.amount);
+  const byCentre = {}; sent.forEach(r => byCentre[r.centre] = (byCentre[r.centre] || 0) + r.amount);
+
+  $('#dashBody').innerHTML = rows.length ? `
+    <div class="stack">
+      <div class="kpis">
+        <div class="kpi hero"><b class="num">${naira(total)}</b><span>airtime sent</span></div>
+        <div class="kpi"><b class="num">${rows.length.toLocaleString()}</b><span>requests</span></div>
+        <div class="kpi"><b class="num">${agentList.length}</b><span>agents topped up</span></div>
+        <div class="kpi"><b class="num">${dur(median) || '–'}</b><span>typical wait (median)</span></div>
+        <div class="kpi"><div class="splitbar">${routeKeys.map(k => `<i style="width:${byRoute[k] / total * 100}%;background:${RC[k]}"></i>`).join('')}</div>
+          <span>${routeKeys.map(k => `${routeLabel(k)} ${Math.round(byRoute[k] / total * 100)}%`).join(', ')}</span></div>
+        <div class="kpi"><b class="num" style="${problems ? 'color:var(--stop)' : ''}">${problems}</b><span>declined or failed</span></div>
+      </div>
+      <div class="charts">
+        <section class="panel wide"><h3>Airtime sent per day</h3><div class="chartbox"><canvas id="cDay"></canvas></div></section>
+        <section class="panel"><h3>When agents run out</h3><p class="small muted">Requests by hour. Useful for planning coordinator cover.</p><div class="chartbox"><canvas id="cHour"></canvas></div></section>
+        <section class="panel"><h3>By network</h3><div class="chartbox"><canvas id="cNet"></canvas></div></section>
+        <section class="panel ${Object.keys(byCentre).length > 1 ? '' : 'wide'}"><h3>Top 10 agents</h3><div class="chartbox"><canvas id="cTop"></canvas></div></section>
+        ${Object.keys(byCentre).length > 1 ? `<section class="panel"><h3>By centre</h3><div class="chartbox"><canvas id="cCentre"></canvas></div></section>` : ''}
+      </div>
+      <section class="stack">
+        <div class="spread"><h2>Every agent</h2><button class="btn sm" id="expAgents">Download CSV</button></div>
+        <p class="small muted">Agents using more than twice the average are flagged.</p>
+        <div class="tablewrap"><table>
+          <thead><tr><th>Agent</th><th>Centre</th><th class="r">Top-ups</th><th class="r">Total</th><th class="r">Per top-up</th><th class="r">Share</th><th></th></tr></thead>
+          <tbody>${agentList.map(a => `<tr><td>${esc(a.name)}</td><td>${esc(a.centre)}</td><td class="r num">${a.n}</td><td class="r num">${naira(a.amt)}</td>
+            <td class="r num">${naira(Math.round(a.amt / a.n))}</td><td class="r num">${(a.amt / total * 100).toFixed(1)}%</td>
+            <td>${a.amt > avgAgent * 2 ? '<span class="flag">High use</span>' : ''}</td></tr>`).join('')}</tbody>
+        </table></div>
+      </section>
+    </div>` : `<div class="empty"><h3>No requests in this period</h3><p>Pick a longer date range.</p></div>`;
+  if (!rows.length) return;
+
+  $('#expAgents').onclick = () => downloadCSV('airtime-by-agent.csv',
+    [['Agent', 'Centre', 'Top-ups', 'Total (NGN)', 'Per top-up (NGN)', 'Share %']].concat(agentList.map(a => [a.name, a.centre, a.n, a.amt, Math.round(a.amt / a.n), (a.amt / total * 100).toFixed(1)])));
+
+  Chart.defaults.font.family = css('--body');
+  Chart.defaults.color = css('--muted');
+  Chart.defaults.borderColor = css('--line');
+  const money = { callback: v => '₦' + (v >= 1000 ? (v / 1000) + 'k' : v) };
+  const tip = { callbacks: { label: c => ' ' + (c.dataset.label ? c.dataset.label + ': ' : '') + naira(c.parsed.y ?? c.parsed.x ?? c.parsed) } };
+  Object.values(S.charts).forEach(c => c.destroy()); S.charts = {};
+  const short = d => new Date(d + 'T12:00:00+01:00').toLocaleDateString('en-NG', { day: 'numeric', month: 'short' });
+
+  S.charts.day = new Chart($('#cDay'), {
+    type: 'bar',
+    data: { labels: days.map(short), datasets: routeKeys.map(k => ({ label: routeLabel(k), data: days.map(d => byDay[d][k] || 0), backgroundColor: RC[k], borderRadius: 3, stack: 's' })) },
+    options: { maintainAspectRatio: false, plugins: { tooltip: tip, legend: { position: 'bottom' } }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, ticks: money } } }
+  });
+  const hours = []; for (let h = firstH; h <= lastH; h++) hours.push(h);
+  S.charts.hour = new Chart($('#cHour'), {
+    type: 'bar',
+    data: { labels: hours.map(h => (h % 12 || 12) + (h < 12 ? 'am' : 'pm')), datasets: [{ data: hours.map(h => byHour[h]), backgroundColor: css('--info'), borderRadius: 3 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { ticks: { precision: 0 } } } }
+  });
+  const nets = Object.keys(byNet).sort((a, b) => byNet[b] - byNet[a]);
+  S.charts.net = new Chart($('#cNet'), {
+    type: 'doughnut',
+    data: { labels: nets, datasets: [{ data: nets.map(n => byNet[n]), backgroundColor: nets.map(n => NET_COLORS[n] || '#888'), borderColor: css('--surface'), borderWidth: 3 }] },
+    options: { maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'right' }, tooltip: { callbacks: { label: c => ' ' + c.label + ': ' + naira(c.parsed) + ' (' + Math.round(c.parsed / total * 100) + '%)' } } } }
+  });
+  const top = agentList.slice(0, 10);
+  S.charts.top = new Chart($('#cTop'), {
+    type: 'bar',
+    data: { labels: top.map(a => a.name), datasets: [{ data: top.map(a => a.amt), backgroundColor: top.map(a => a.amt > avgAgent * 2 ? css('--stop') : css('--charge')), borderRadius: 3 }] },
+    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: tip }, scales: { x: { ticks: money }, y: { grid: { display: false } } } }
+  });
+  if ($('#cCentre')) {
+    const cs = Object.keys(byCentre);
+    S.charts.centre = new Chart($('#cCentre'), {
+      type: 'bar',
+      data: { labels: cs, datasets: [{ data: cs.map(c => byCentre[c]), backgroundColor: css('--ink'), borderRadius: 3 }] },
+      options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: tip }, scales: { x: { grid: { display: false } }, y: { ticks: money } } }
+    });
+  }
+}
+
+/* ---------- Requests log ---------- */
+async function viewRequests() {
+  $('#view').innerHTML = `
+    <div class="stack">
+      <div class="page-head"><h1>All requests</h1>${rangeControls(S.log, true)}</div>
+      <div class="row">
+        <input type="search" id="logQ" placeholder="Search name or phone" value="${esc(S.log.q)}" style="max-width:280px">
+        <select id="logStatus" style="width:auto"><option value="">Any status</option>${Object.entries(STATUS_LABEL).map(([k, l]) => `<option value="${k}" ${S.log.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <button class="btn sm" id="logExport" style="margin-left:auto">Download CSV</button>
+      </div>
+      <div id="logBody"><p class="muted">Loading…</p></div>
+    </div>`;
+  $$('[data-range]').forEach(b => b.onclick = () => { S.log.range = b.dataset.range; viewRequests(); });
+  const cp = $('#centrePick'); if (cp) cp.onchange = () => { S.log.centre = cp.value; viewRequests(); };
+  let rows;
+  try { rows = await loadReport(S.log); } catch (e) { $('#logBody').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  rows.reverse();
+  const draw = () => {
+    const q = S.log.q.toLowerCase();
+    const list = rows.filter(r => (!S.log.status || r.status === S.log.status) && (!q || r.agent.toLowerCase().includes(q) || r.phone.includes(q)));
+    $('#logBody').innerHTML = `<p class="small muted" style="margin-bottom:8px">${list.length.toLocaleString()} requests, ${naira(list.filter(r => r.status === 'sent').reduce((t, r) => t + r.amount, 0))} sent${list.length > 500 ? '. Showing the latest 500; download the CSV for all.' : ''}</p>
+      <div class="tablewrap"><table><thead><tr><th>When</th><th>Agent</th><th>Phone</th><th>Centre</th><th>Network</th><th class="r">Amount</th><th>Status</th><th>How</th><th>By</th><th>Took</th><th>Detail</th></tr></thead>
+      <tbody>${list.slice(0, 500).map(r => `<tr><td>${dateTime(r.t)}</td><td>${esc(r.agent)}</td><td class="num">${esc(r.phone)}</td><td>${esc(r.centre)}</td><td>${netDot(r.network)}</td>
+        <td class="r num">${r.amount ? naira(r.amount) : '–'}</td><td>${chip(r.status)}</td><td>${routeLabel(r.method)}</td><td>${esc(r.by)}</td><td>${dur(r.wait)}</td><td class="small muted">${esc(r.detail)}</td></tr>`).join('') || '<tr><td colspan="11" class="muted">No matching requests.</td></tr>'}</tbody></table></div>`;
+    $('#logExport').onclick = () => downloadCSV('airtime-requests.csv',
+      [['Request ID', 'Date', 'Agent', 'Phone', 'Centre', 'Network', 'Amount (NGN)', 'Status', 'Method', 'Handled by', 'Seconds to complete', 'Detail']]
+        .concat(list.map(r => [r.id, dateTime(r.t), r.agent, r.phone, r.centre, r.network, r.amount, STATUS_LABEL[r.status] || r.status, r.method, r.by, r.wait, r.detail])));
+  };
+  $('#logQ').oninput = e => { S.log.q = e.target.value; draw(); };
+  $('#logStatus').onchange = e => { S.log.status = e.target.value; draw(); };
+  draw();
+}
+
+/* ---------- Agents ---------- */
+let AGENTS = [];
+async function viewAgents() {
+  const admin = S.user.role === 'admin';
+  $('#view').innerHTML = `
+    <div class="stack">
+      <div class="page-head"><h1>Agents</h1>
+        ${admin ? `<div class="row"><button class="btn" id="bulkBtn">Upload a list</button><button class="btn primary" id="addBtn">Add agent</button></div>` : ''}</div>
+      <div class="row"><input type="search" id="agQ" placeholder="Search name, phone or team" style="max-width:300px">
+        <select id="agCentre" style="width:auto"><option value="">All centres</option>${centres().map(c => `<option>${esc(c)}</option>`).join('')}</select>
+        <label class="check small"><input type="checkbox" id="agInactive"> Show inactive</label></div>
+      <div id="agBody"><p class="muted">Loading…</p></div>
+    </div>`;
+  if (admin) { $('#addBtn').onclick = () => agentForm(); $('#bulkBtn').onclick = bulkDialog; }
+  try { AGENTS = await api('agents.list'); } catch (e) { $('#agBody').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  const draw = () => {
+    const q = $('#agQ').value.toLowerCase(), c = $('#agCentre').value, inact = $('#agInactive').checked;
+    const list = AGENTS.filter(a => (inact || a.active) && (!c || a.centre === c) && (!q || (a.name + a.phone + a.team).toLowerCase().includes(q)))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    $('#agBody').innerHTML = `<p class="small muted" style="margin-bottom:8px">${list.length} agents</p>
+      <div class="tablewrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Network</th><th>Centre</th><th>Team</th><th class="r">Daily limit</th><th>Status</th>${admin ? '<th></th>' : ''}</tr></thead>
+      <tbody>${list.map(a => `<tr><td>${esc(a.name)}</td><td class="num">${esc(a.phone)}</td><td>${netDot(a.network)}</td><td>${esc(a.centre)}</td><td>${esc(a.team)}</td>
+        <td class="r num">${a.dailyCap === '' ? '<span class="muted">Default</span>' : naira(a.dailyCap)}</td><td>${a.active ? 'Active' : '<span class="muted">Inactive</span>'}</td>
+        ${admin ? `<td><button class="btn sm" data-edit="${a.id}">Edit</button></td>` : ''}</tr>`).join('') || `<tr><td colspan="8" class="muted">No agents yet. ${admin ? 'Add one or upload a list.' : ''}</td></tr>`}</tbody></table></div>`;
+    $$('[data-edit]').forEach(b => b.onclick = () => agentForm(AGENTS.find(a => a.id === b.dataset.edit)));
+  };
+  ['#agQ', '#agCentre', '#agInactive'].forEach(s => $(s).addEventListener('input', draw));
+  draw();
+}
+
+function centreOptions(sel, withAll) {
+  const list = (withAll ? ['All'] : []).concat(centres());
+  if (sel && !list.includes(sel)) list.push(sel);
+  return list.map(c => `<option ${c === sel ? 'selected' : ''}>${esc(c)}</option>`).join('');
+}
+
+function agentForm(a) {
+  const isNew = !a; a = a || { name: '', phone: '', network: '', centre: centres()[0] || '', team: '', dailyCap: '', active: true };
+  const m = modal(`
+    <h2>${isNew ? 'Add an agent' : 'Edit ' + esc(a.name)}</h2>
+    <form class="stack" id="agForm" style="margin-top:16px">
+      <label class="f">Full name<input type="text" name="name" value="${esc(a.name)}" required></label>
+      <div class="grid2">
+        <label class="f">Work phone number<input type="tel" name="phone" value="${esc(a.phone)}" required placeholder="08031234567"></label>
+        <label class="f">Network<select name="network">${['', 'MTN', 'Airtel', 'Glo', '9mobile'].map(n => `<option value="${n}" ${n === a.network ? 'selected' : ''}>${n || 'Detect from number'}</option>`).join('')}</select>
+          <small id="netHint"></small></label>
+        <label class="f">Centre<select name="centre">${centreOptions(a.centre)}</select></label>
+        <label class="f">Team <small>Optional</small><input type="text" name="team" value="${esc(a.team)}"></label>
+        <label class="f">Daily limit (₦) <small>Blank uses the default, ${naira(S.settings.dailyCapDefault)}</small><input type="number" name="dailyCap" min="0" step="50" value="${esc(a.dailyCap)}"></label>
+        <label class="f">${isNew ? 'PIN' : 'New PIN'} <small>${isNew ? 'Blank creates one for you' : 'Leave blank to keep the current PIN'}</small><input type="text" name="pin" inputmode="numeric" pattern="\\d{4,6}" maxlength="6"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="active" ${a.active ? 'checked' : ''}> Active, can log in and request airtime</label>
+      <div class="row" style="justify-content:flex-end">
+        ${isNew ? '' : '<button type="button" class="btn ghost" id="resetPin" style="margin-right:auto">Create a new PIN</button>'}
+        <button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">${isNew ? 'Add agent' : 'Save changes'}</button></div>
+    </form>`);
+  const f = $('#agForm', m);
+  const hint = () => { const n = detectNet(f.phone.value); $('#netHint', m).textContent = n ? 'Looks like ' + n : ''; };
+  f.phone.oninput = hint; hint();
+  const save = (btn, extra) => act(btn, async () => {
+    const r = await api('agents.save', { agent: Object.assign({
+      id: a.id, name: f.name.value, phone: f.phone.value, network: f.network.value, centre: f.centre.value, team: f.team.value,
+      dailyCap: f.dailyCap.value, active: f.active.checked, pin: f.pin.value }, extra) });
+    if (r.pin) modal(`<h2>PIN for ${esc(r.agent.name)}</h2><p class="muted" style="margin:6px 0 16px">Give this to the agent privately. They log in with ${esc(r.agent.phone)} and this PIN.</p>
+      <div class="pinbox">${esc(r.pin)}</div><div class="row" style="justify-content:flex-end;margin-top:18px"><button class="btn primary" data-close>Done</button></div>`);
+    else closeModal();
+    toast(isNew ? 'Agent added' : 'Changes saved');
+    if (location.hash === '#agents' || currentTab() === 'agents') viewAgents();
+  });
+  f.onsubmit = e => { e.preventDefault(); save(f.querySelector('.btn.primary')); };
+  const rp = $('#resetPin', m); if (rp) rp.onclick = () => save(rp, { resetPin: true });
+}
+
+function bulkDialog() {
+  const m = modal(`
+    <h2>Upload a list of agents</h2>
+    <p class="muted" style="margin:6px 0 14px">Use a CSV or Excel file with these columns: <b>name</b>, <b>phone</b>, network, centre, team, daily limit. Only name and phone are required; the network is detected from the number if left blank.</p>
+    <div class="row"><input type="file" id="bulkFile" accept=".csv,.xlsx,.xls"><button class="btn sm" id="tplBtn">Download template</button></div>
+    <div id="bulkPreview" style="margin-top:16px"></div>`, true);
+  $('#tplBtn', m).onclick = () => downloadCSV('agents-template.csv', [['name', 'phone', 'network', 'centre', 'team', 'daily limit'],
+    ['Chiamaka Okafor', '08031234567', 'MTN', centres()[0] || 'Imo', 'Team 1', ''], ['Emeka Eze', '08021234567', '', centres()[1] || centres()[0] || 'Imo', 'Team 2', '2000']]);
+  $('#bulkFile', m).onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    let raw;
+    try {
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', raw: false });
+      raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: false });
+    } catch (err) { $('#bulkPreview').innerHTML = `<div class="empty">Could not read that file. Save it as CSV or .xlsx and try again.</div>`; return; }
+    const keyOf = (o, ...names) => { const k = Object.keys(o).find(k => names.some(n => k.toLowerCase().replace(/[^a-z]/g, '').includes(n))); return k ? String(o[k]).trim() : ''; };
+    const known = new Set(AGENTS.map(a => a.phone));
+    const seen = {};
+    const rows = raw.map((o, i) => {
+      const r = { name: keyOf(o, 'name', 'agent'), phone: normPhone(keyOf(o, 'phone', 'number', 'mobile')), rawPhone: keyOf(o, 'phone', 'number', 'mobile'),
+        network: normNet(keyOf(o, 'network', 'telco', 'carrier'), keyOf(o, 'phone', 'number', 'mobile')), centre: keyOf(o, 'centre', 'center', 'location', 'site'),
+        team: keyOf(o, 'team', 'group'), dailyCap: keyOf(o, 'limit', 'cap').replace(/[^\d]/g, '') };
+      r.error = !r.name ? 'Missing name' : !r.phone ? 'Invalid phone' : seen[r.phone] ? 'Duplicate of row ' + seen[r.phone] : '';
+      if (!r.error) seen[r.phone] = i + 2;
+      r.exists = known.has(r.phone);
+      return r;
+    }).filter(r => r.name || r.rawPhone);
+    const good = rows.filter(r => !r.error);
+    $('#bulkPreview').innerHTML = `
+      <p><b>${good.length}</b> ready${rows.length - good.length ? `, <span class="flag">${rows.length - good.length} with problems</span> (these are skipped)` : ''}${good.filter(r => r.exists).length ? `, ${good.filter(r => r.exists).length} already registered` : ''}.</p>
+      <div class="tablewrap" style="max-height:340px;margin:10px 0"><table><thead><tr><th>Row</th><th>Name</th><th>Phone</th><th>Network</th><th>Centre</th><th>Team</th><th class="r">Limit</th><th>Check</th></tr></thead>
+        <tbody>${rows.slice(0, 300).map((r, i) => `<tr class="${r.error ? 'err' : ''}"><td>${i + 2}</td><td>${esc(r.name)}</td><td class="num">${esc(r.phone || r.rawPhone)}</td><td>${esc(r.network)}</td><td>${esc(r.centre)}</td><td>${esc(r.team)}</td><td class="r">${esc(r.dailyCap)}</td>
+          <td>${r.error ? `<span class="flag">${esc(r.error)}</span>` : r.exists ? 'Already registered' : 'New'}</td></tr>`).join('')}</tbody></table></div>
+      <label class="check"><input type="checkbox" id="updEx"> Update details for agents who are already registered</label>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-close>Cancel</button><button class="btn primary" id="doImport" ${good.length ? '' : 'disabled'}>Import ${good.length} agent${good.length === 1 ? '' : 's'}</button></div>`;
+    $('#doImport').onclick = ev => act(ev.currentTarget, async () => {
+      const r = await api('agents.bulk', { rows: good.map(({ name, phone, network, centre, team, dailyCap }) => ({ name, phone, network, centre, team, dailyCap })), updateExisting: $('#updEx').checked });
+      $('#bulkPreview').innerHTML = `
+        <div class="status-card done stack"><b>Import finished</b>
+          <p>${r.added} added, ${r.updated} updated, ${r.skipped.length} skipped.</p>
+          ${r.pins.length ? '<p>Each new agent has a PIN. Download the PIN sheet now; it won\'t be shown again.</p>' : ''}</div>
+        ${r.skipped.length ? `<div class="tablewrap" style="margin-top:12px;max-height:200px"><table><thead><tr><th>Row</th><th>Skipped because</th></tr></thead><tbody>${r.skipped.map(s => `<tr><td>${s.row}</td><td>${esc(s.reason)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+        <div class="row" style="justify-content:flex-end;margin-top:14px">${r.pins.length ? '<button class="btn charge" id="pinSheet">Download PIN sheet</button>' : ''}<button class="btn primary" data-close>Done</button></div>`;
+      const ps = $('#pinSheet'); if (ps) ps.onclick = () => downloadCSV('agent-pins.csv', [['Name', 'Phone (login)', 'Centre', 'PIN']].concat(r.pins.map(p => [p.name, p.phone, p.centre, p.pin])));
+      AGENTS = await api('agents.list');
+      if (currentTab() === 'agents') viewAgents();
+    });
+  };
+}
+
+/* ---------- Coordinators (staff) ---------- */
+async function viewStaff() {
+  $('#view').innerHTML = `<div class="stack"><div class="page-head"><h1>Coordinators and admins</h1><button class="btn primary" id="addStaff">Add person</button></div>
+    <p class="muted">Coordinators see and handle requests for their centre. Add a Telegram chat ID so their phone rings when a request comes in.</p><div id="stBody"><p class="muted">Loading…</p></div></div>`;
+  $('#addStaff').onclick = () => staffForm();
+  let list;
+  try { list = await api('staff.list'); } catch (e) { $('#stBody').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  $('#stBody').innerHTML = `<div class="tablewrap"><table><thead><tr><th>Name</th><th>Login ID</th><th>Role</th><th>Centre</th><th>Phone alerts</th><th>Status</th><th></th></tr></thead>
+    <tbody>${list.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.loginId)}</td><td>${s.role === 'admin' ? 'Admin' : 'Coordinator'}</td><td>${esc(s.centre)}</td>
+      <td>${s.telegramChatId ? 'Telegram on' : '<span class="muted">Not set</span>'}</td><td>${s.active ? 'Active' : '<span class="muted">Inactive</span>'}</td>
+      <td><button class="btn sm" data-st="${s.id}">Edit</button></td></tr>`).join('')}</tbody></table></div>`;
+  $$('[data-st]').forEach(b => b.onclick = () => staffForm(list.find(s => s.id === b.dataset.st)));
+}
+
+function staffForm(s) {
+  const isNew = !s; s = s || { name: '', loginId: '', role: 'coordinator', centre: centres()[0] || 'All', telegramChatId: '', active: true };
+  const m = modal(`
+    <h2>${isNew ? 'Add a coordinator or admin' : 'Edit ' + esc(s.name)}</h2>
+    <form class="stack" id="stForm" style="margin-top:16px">
+      <div class="grid2">
+        <label class="f">Name<input type="text" name="name" value="${esc(s.name)}" required></label>
+        <label class="f">Login ID<input type="text" name="loginId" value="${esc(s.loginId)}" required placeholder="e.g. ada.imo"></label>
+        <label class="f">Role<select name="role"><option value="coordinator" ${s.role === 'coordinator' ? 'selected' : ''}>Coordinator</option><option value="admin" ${s.role === 'admin' ? 'selected' : ''}>Admin</option></select></label>
+        <label class="f">Centre<select name="centre">${centreOptions(s.centre, true)}</select></label>
+        <label class="f">Telegram chat ID <small>See README for how to find it</small><input type="text" name="telegramChatId" value="${esc(s.telegramChatId)}"></label>
+        <label class="f">${isNew ? 'PIN' : 'New PIN'} <small>${isNew ? 'Blank creates one' : 'Blank keeps the current PIN'}</small><input type="text" name="pin" inputmode="numeric" pattern="\\d{4,8}" maxlength="8"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="active" ${s.active ? 'checked' : ''}> Active</label>
+      <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">${isNew ? 'Add person' : 'Save changes'}</button></div>
+    </form>`);
+  const f = $('#stForm', m);
+  f.onsubmit = e => { e.preventDefault(); act(f.querySelector('.btn.primary'), async () => {
+    const r = await api('staff.save', { staff: { id: s.id, name: f.name.value, loginId: f.loginId.value, role: f.role.value, centre: f.centre.value, telegramChatId: f.telegramChatId.value, active: f.active.checked, pin: f.pin.value } });
+    if (r.pin) modal(`<h2>PIN for ${esc(f.name.value)}</h2><p class="muted" style="margin:6px 0 16px">They log in with “${esc(f.loginId.value.toLowerCase())}” and this PIN.</p><div class="pinbox">${esc(r.pin)}</div>
+      <div class="row" style="justify-content:flex-end;margin-top:18px"><button class="btn primary" data-close>Done</button></div>`);
+    else closeModal();
+    toast('Saved'); viewStaff();
+  }); };
+}
+
+/* ---------- Settings ---------- */
+const BANK_CODES = [
+  ['GTBank', '*737*{amount}*{phone}#'], ['Access', '*901*{amount}*{phone}#'], ['Zenith', '*966*{amount}*{phone}#'],
+  ['First Bank', '*894*{amount}*{phone}#'], ['UBA', '*919*{phone}*{amount}#']
+];
+function viewSettings() {
+  const s = S.settings, p = s.providers || {};
+  const field = (k, label, help, type = 'text') => `<label class="f">${label}${help ? ` <small>${help}</small>` : ''}<input type="${type}" name="${k}" value="${esc(s[k])}"></label>`;
+  const state = (on, text) => `<span class="chip ${on ? 'sent' : 'failed'}">${on ? text : 'Not set up'}</span>`;
+  $('#view').innerHTML = `
+    <form class="stack settings" id="setForm">
+      <h1>Settings</h1>
+      <section class="panel stack"><h2>Sending airtime</h2>
+        <p class="small muted">Coordinators can use any route that's set up. The default is pre-selected in the "Send by" switch on the queue and used for automatic sending.</p>
+        <div class="routes">
+          <label class="route-row"><input type="radio" name="defaultRoute" value="flutterwave" ${s.defaultRoute === 'flutterwave' ? 'checked' : ''} ${p.flutterwave ? '' : 'disabled'}>
+            <span><b>Flutterwave</b><small>Paid from your Flutterwave NGN balance. Key: FLW_SECRET_KEY</small></span>${state(p.flutterwave, s.flwMode === 'test' ? 'Test key' : 'Live')}</label>
+          <label class="route-row"><input type="radio" name="defaultRoute" value="vtpass" ${s.defaultRoute === 'vtpass' ? 'checked' : ''} ${p.vtpass ? '' : 'disabled'}>
+            <span><b>VTpass</b><small>Paid from your VTpass wallet, earns a small commission. Keys: VTPASS_API_KEY, VTPASS_PUBLIC_KEY, VTPASS_SECRET_KEY</small></span>${state(p.vtpass, s.vtpassMode === 'live' ? 'Live' : 'Sandbox')}</label>
+          <label class="route-row"><input type="radio" name="defaultRoute" value="ussd" ${s.defaultRoute === 'ussd' ? 'checked' : ''}>
+            <span><b>Bank USSD</b><small>Coordinator dials the bank code and enters their PIN</small></span>${state(true, 'Ready')}</label>
+        </div>
+        <p class="small muted">Keys go in Apps Script under Project Settings, Script properties. They never appear here.</p>
+        <div class="grid2">
+          <label class="f">VTpass mode<select name="vtpassMode"><option value="sandbox" ${s.vtpassMode !== 'live' ? 'selected' : ''}>Sandbox (test, no real airtime)</option><option value="live" ${s.vtpassMode === 'live' ? 'selected' : ''}>Live</option></select></label>
+          ${field('autoSendAmount', 'Send automatically (₦)', 'Every request gets this amount by the default route with no coordinator tap. 0 means off.', 'number')}
+        </div></section>
+      <section class="panel stack"><h2>Requests</h2>
+        <div class="grid2">
+          ${field('presets', 'Amounts coordinators can send (₦)', 'Comma separated, e.g. 500,1000,2000')}
+          ${field('maxAmount', 'Most per top-up (₦)', '', 'number')}
+          ${field('dailyCapDefault', 'Default daily limit per agent (₦)', '0 means no limit', 'number')}
+          ${field('cooldownMinutes', 'Wait between top-ups (minutes)', '0 means no wait', 'number')}
+        </div></section>
+      <section class="panel stack"><h2>Bank USSD</h2>
+        <p class="small muted">Use {amount} and {phone} where your bank expects them. These are common formats; dial your bank's code once by hand to confirm the order.</p>
+        <div class="row">${BANK_CODES.map(([b, c]) => `<button type="button" class="btn sm" data-bank="${esc(b)}" data-code="${esc(c)}">${esc(b)}</button>`).join('')}</div>
+        <div class="grid2">${field('ussdBankName', 'Bank name')}${field('ussdTemplate', 'Code format')}</div>
+        <p class="small">Preview for ₦500 to 08031234567: <b class="num" id="ussdPrev"></b></p></section>
+      <section class="panel stack"><h2>Alerts</h2>
+        <p class="small">Telegram alerts ${state(s.hasTelegram, 'Connected')}</p>
+        <div class="grid2">
+          ${field('reminderMinutes', 'Remind coordinators every (minutes)', '', 'number')}
+          ${field('escalateMinutes', 'Alert admins after (minutes)', '', 'number')}
+          ${field('appUrl', 'Link to this app', 'Used for the button in Telegram alerts')}
+        </div></section>
+      <section class="panel stack"><h2>Centres</h2>${field('centres', 'Centre names', 'Comma separated')}</section>
+      <div class="savebar"><button class="btn primary">Save settings</button></div>
+    </form>`;
+  const f = $('#setForm');
+  const prev = () => $('#ussdPrev').textContent = f.ussdTemplate.value.replace(/\{amount\}/g, '500').replace(/\{phone\}/g, '08031234567').replace(/\{phone234\}/g, '2348031234567');
+  f.ussdTemplate.oninput = prev; prev();
+  $$('[data-bank]').forEach(b => b.onclick = () => { f.ussdBankName.value = b.dataset.bank; f.ussdTemplate.value = b.dataset.code; prev(); });
+  if (!f.appUrl.value && !DEMO) f.appUrl.value = location.href.replace(/#.*$/, '');
+  f.onsubmit = e => {
+    e.preventDefault();
+    const out = { defaultRoute: (f.querySelector('[name=defaultRoute]:checked') || {}).value || 'ussd' };
+    ['presets', 'maxAmount', 'dailyCapDefault', 'cooldownMinutes', 'vtpassMode', 'autoSendAmount', 'ussdBankName', 'ussdTemplate', 'reminderMinutes', 'escalateMinutes', 'appUrl', 'centres'].forEach(k => out[k] = f[k].value);
+    act(f.querySelector('.btn.primary'), async () => { S.settings = await api('settings.save', { settings: out }); toast('Settings saved'); });
+  };
+}
+
+/* ---------- Live timers ---------- */
+setInterval(() => {
+  $$('[data-since]').forEach(el => { el.textContent = since(el.dataset.since); });
+  $$('[data-until]').forEach(el => { el.textContent = Math.max(0, Math.ceil((+el.dataset.until - Date.now()) / 1000)); });
+}, 1000);
+
+boot();
+</script>
+</body>
+</html>
