@@ -503,6 +503,68 @@ button,a,input,select,label,summary{-webkit-tap-highlight-color:transparent;touc
 .login-art h1,.login-art p{margin-left:auto;margin-right:auto}
 .login-art h1{max-width:14ch}
 .login-art p{max-width:38ch}
+
+/* ---------- Agent tabs, my day, contacts ---------- */
+.agent{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+.agent-tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:30;display:grid;grid-template-columns:repeat(3,1fr);
+  width:min(420px,calc(100% - 24px));background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh2);padding:6px}
+.agent-tabs button{position:relative;display:grid;justify-items:center;gap:3px;min-height:54px;padding:6px 4px;border:0;border-radius:12px;background:none;color:var(--muted);font-weight:700;font-size:12px;cursor:pointer}
+.agent-tabs svg{width:22px;height:22px}
+.agent-tabs button[aria-current=page]{background:var(--charge-soft);color:var(--ink)}
+.agent-tabs button[aria-current=page] svg{color:var(--ink)}
+.adot{position:absolute;top:8px;right:calc(50% - 18px);width:10px;height:10px;border-radius:50%;background:var(--stop);box-shadow:0 0 0 2px var(--surface)}
+.signal-btn:disabled{filter:grayscale(.85);opacity:.55;animation:none;cursor:not-allowed}
+.break-pill{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 10px;padding:10px 14px;border-radius:var(--r-md);background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh1)}
+.break-pill svg{width:20px;height:20px;grid-row:span 2;color:var(--info)}
+.break-pill small{color:var(--muted)}
+.break-pill.now{background:var(--go-soft);border-color:color-mix(in srgb,var(--go) 40%,transparent)}
+.break-pill.now svg{color:var(--go)}
+.break-pill.done{opacity:.7}
+.day-card{display:flex;gap:14px;align-items:flex-start}
+.day-card>svg{width:28px;height:28px;flex:none;color:var(--muted);margin-top:2px}
+.day-card.ok>svg{color:var(--go)}
+.day-card.warn>svg{color:var(--wait)}
+.clock-gate{border-color:color-mix(in srgb,var(--charge) 60%,var(--line));background:linear-gradient(180deg,var(--charge-soft),var(--surface) 75%)}
+.clock-gate>.day-card svg{color:var(--wait)}
+.clock-btn{margin-top:12px;min-height:52px;font-size:16px}
+.break-card{text-align:center}
+.break-card.now{background:linear-gradient(180deg,var(--go-soft),var(--surface) 75%);border-color:color-mix(in srgb,var(--go) 40%,var(--line))}
+.break-time{font:800 34px/1.1 var(--display);margin:8px 0 6px;letter-spacing:-.01em}
+.break-time span{font-size:16px;font-weight:600;color:var(--muted)}
+.break-state{font-weight:700;margin-bottom:8px}
+.contacts-count{text-align:center}
+.contacts-count.low{border-color:color-mix(in srgb,var(--stop) 45%,var(--line));background:linear-gradient(180deg,var(--stop-soft),var(--surface) 70%)}
+.ct-num{font-size:56px;font-weight:800;line-height:1.05;margin:4px 0}
+.contacts-count.low .ct-num{color:var(--stop)}
+.ct-form{display:flex;gap:8px;margin-top:14px}
+.ct-form input{flex:1;text-align:center;font-size:18px!important}
+.ask-more{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;padding:16px;border-radius:var(--r-lg);background:var(--charge-soft);border:1px solid color-mix(in srgb,var(--charge) 60%,transparent)}
+.ask-more>svg{width:30px;height:30px}
+.ask-more .btn{grid-column:1/-1;min-height:52px;font-size:16px;margin-top:6px}
+/* ---------- Centre page ---------- */
+.ctr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+@media (max-width:1000px){.ctr-grid{grid-template-columns:1fr}}
+.ctr-grid h2{display:flex;align-items:center;gap:8px;font-size:18px}
+.ctr-grid h2 svg{width:22px;height:22px;color:var(--wait)}
+.budget-left{font-size:40px;font-weight:800;line-height:1.05}
+.budget-left.hot{color:var(--stop)}
+.ct-list,.att-list{max-height:320px;overflow:auto;margin:0 -4px;padding:0 4px}
+.ct-list .it>span:first-child,.att-list .it>span:first-child{display:flex;gap:10px;align-items:center;min-width:0}
+.ct-list .avatar,.att-list .avatar{width:30px;height:30px;font-size:11px}
+.ct-list small{display:block}
+.ct-list .it.low b.num{color:var(--stop)}
+.att-list .r{display:grid;justify-items:end}
+.batches{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.batch{border:1px solid var(--line);border-radius:var(--r-md);padding:12px;background:var(--sunk)}
+.batch-head{display:flex;justify-content:space-between;gap:8px}
+.batch .names{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.batch .names span{font-size:12px;background:var(--surface);border:1px solid var(--line-2);border-radius:10px;padding:2px 8px}
+.loc-box{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px;border:1px dashed var(--line);border-radius:var(--r-md);background:var(--sunk)}
+.stat-card.budget .meter{margin:6px 0 2px}
+#ctrPick .seg{display:flex;width:max-content;max-width:100%;overflow-x:auto}
+.sec svg{width:18px;height:18px}
+p.status-card svg{width:20px;height:20px;vertical-align:-4px;color:var(--go);margin-right:4px}
+body:has(.agent-tabs) .toast{bottom:calc(100px + env(safe-area-inset-bottom,0px))}
 </style>
 </head>
 <body>
@@ -697,6 +759,9 @@ const Mock = (() => {
   const OWNER_KEYS = ['rateFlutterwave', 'rateVtpass', 'rateUssd'];
   const rateOf = m => Number(db.settings[{ flutterwave: 'rateFlutterwave', vtpass: 'rateVtpass', ussd: 'rateUssd' }[m]]) || 0;
   let vtWallet = 96300;
+  const CDEF = { dailyBudget: 0, breaksOn: false, breakBatches: 2, breakStart: '12:00', breakMinutes: 30, clockOn: false, lat: '', lng: '', radius: 150, contactAlertAt: 100 };
+  db.centres = { Imo: Object.assign({}, CDEF, { dailyBudget: 60000, breaksOn: true, breakBatches: 3, lat: 5.48363, lng: 7.03325 }), Umuahia: Object.assign({}, CDEF) };
+  db.attendance = []; db.contactReqs = []; const rosters = {};
   let wallet = 184500;
   const first = ['Chiamaka','Emeka','Ngozi','Obinna','Adaeze','Chidi','Ifeoma','Uchenna','Amarachi','Kelechi','Chinonso','Nkechi','Ikenna','Oluchi','Tochukwu','Ebere','Somto','Chisom','Nnamdi','Ogechi','Ifeanyi','Uju','Chukwudi','Amaka','Ugochi','Ekene','Onyinye','Kosi','Munachi','Nneka','Obioma','Chika','Ebuka','Ijeoma','Kenechukwu','Adanna'];
   const last = ['Okafor','Eze','Nwosu','Okeke','Obi','Nwachukwu','Onyeka','Ibe','Okonkwo','Agu','Anyanwu','Uzor'];
@@ -751,6 +816,10 @@ const Mock = (() => {
   }
   addLive(db.agents[3], 4);
   addLive(db.agents[27], 1);
+  db.agents.forEach((a, i) => { if (i % 3 !== 1) { a.contactsLeft = 40 + rnd(400); a.contactsAt = new Date(Date.now() - rnd(180) * 60000).toISOString(); } });
+  db.contactReqs.push({ id: 'C1', createdAt: new Date(Date.now() - 6 * 60000).toISOString(), agentId: db.agents[6].id, agentName: db.agents[6].name, centre: db.agents[6].centre, remaining: 42, status: 'pending' });
+  db.agents.slice(1, 18).forEach((a, i) => db.attendance.push({ date: lagosDay(Date.now()), agentId: a.id, agentName: a.name, centre: a.centre,
+    clockIn: new Date(lagosDay(Date.now()) + 'T07:' + String(40 + i).padStart(2, '0') + ':00+01:00').toISOString(), distance: 8 + rnd(60) }));
 
   const tokUser = tok => {
     const id = String(tok || '').replace('demo:', '');
@@ -776,6 +845,39 @@ const Mock = (() => {
     const used = mine.filter(r => lagosDay(r.createdAt) === today && ['pending', 'processing', 'ussd', 'sent'].includes(r.status)).reduce((t, r) => t + r.amount, 0);
     const cap = Number(a.dailyCap) || Number(db.settings.dailyCapDefault) || 0;
     return { a, mine, used, cap };
+  };
+  const centreUsed = c => { const t = lagosDay(Date.now()); return db.requests.filter(r => r.centre === c && lagosDay(r.createdAt) === t && ['pending', 'processing', 'ussd', 'sent'].includes(r.status)).reduce((s, r) => s + r.amount, 0); };
+  const capCheck = (r, amount) => {
+    const st = agentState(r.agentId); const used = st.used - (r.status !== 'pending' ? r.amount : 0);
+    if (st.cap && used + amount > st.cap) throw new Error(r.agentName + ' has ' + naira(Math.max(0, st.cap - used)) + ' left of their ' + naira(st.cap) + ' daily limit.');
+    const bud = Number((db.centres[r.centre] || {}).dailyBudget) || 0;
+    if (bud) { const cu = centreUsed(r.centre); if (cu + amount > bud) throw new Error(r.centre + ' has ' + naira(Math.max(0, bud - cu)) + ' left of today\'s ' + naira(bud) + ' airtime budget. The coordinator can raise it on the Centre page.'); }
+  };
+  const slot = (cc, k) => { const p = cc.breakStart.split(':'); const s = Number(p[0]) * 60 + Number(p[1]) + k * cc.breakMinutes; const f = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); return { start: f(s), end: f(s + cc.breakMinutes) }; };
+  const roster = c => {
+    const cc = db.centres[c]; const key = lagosDay(Date.now()) + c; const ids = db.agents.filter(a => a.centre === c && a.active).map(a => a.id);
+    let r = rosters[key];
+    if (!r || r.b !== cc.breakBatches) { const s = ids.slice().sort(() => Math.random() - .5); r = rosters[key] = { b: cc.breakBatches, m: {} }; s.forEach((id, i) => r.m[id] = i % cc.breakBatches); }
+    ids.filter(id => r.m[id] === undefined).forEach(id => { const n = Array(r.b).fill(0); Object.values(r.m).forEach(v => n[v]++); r.m[id] = n.indexOf(Math.min(...n)); });
+    return r.m;
+  };
+  const clockedIn = id => db.attendance.find(x => x.agentId === id && x.date === lagosDay(Date.now()));
+  const mineInfo = u => {
+    const a = db.agents.find(x => x.id === u.u), cc = db.centres[a.centre] || CDEF, att = clockedIn(u.u);
+    let brk = null; if (cc.breaksOn) { const k = roster(a.centre)[u.u]; brk = Object.assign({ batch: k + 1, batches: cc.breakBatches }, slot(cc, k)); }
+    const pend = db.contactReqs.find(x => x.agentId === u.u && x.status === 'pending');
+    return { clock: { on: !!cc.clockOn, ready: cc.lat !== '', radius: cc.radius, at: att ? att.clockIn : '' }, breakToday: brk,
+      contacts: { left: a.contactsLeft == null ? null : a.contactsLeft, at: a.contactsAt || '', alertAt: cc.contactAlertAt, pending: pend ? pend.createdAt : '' } };
+  };
+  const ownCentre = (u, c) => ['admin', 'superadmin'].includes(u.r) || u.c === 'All' ? (c || '') : u.c;
+  const scope = u => Object.keys(db.centres).filter(c => inScope(u, c));
+  const centreView = c => {
+    const cc = db.centres[c], mine = db.agents.filter(a => a.centre === c && a.active), r = cc.breaksOn ? roster(c) : {};
+    return { name: c, config: clone(cc), used: centreUsed(c), agents: mine.length,
+      breaks: cc.breaksOn ? Array.from({ length: cc.breakBatches }, (_, k) => Object.assign({ batch: k + 1, agents: mine.filter(a => r[a.id] === k).map(a => a.name).sort() }, slot(cc, k))) : [],
+      attendance: mine.map(a => { const x = clockedIn(a.id); return { name: a.name, at: x ? x.clockIn : '', distance: x ? x.distance : '' }; })
+        .sort((p, q) => (p.at ? 0 : 1) - (q.at ? 0 : 1) || String(p.at).localeCompare(String(q.at)) || p.name.localeCompare(q.name)),
+      contacts: mine.filter(a => a.contactsLeft != null).map(a => ({ name: a.name, left: a.contactsLeft, at: a.contactsAt })).sort((p, q) => p.left - q.left) };
   };
   const sendApi = (r, by, provider) => {
     r.status = 'processing'; r.method = provider; r.handledBy = by; r.handledAt = new Date().toISOString(); r.detail = 'Sending through ' + (provider === 'vtpass' ? 'VTpass' : 'Flutterwave');
@@ -830,6 +932,7 @@ const Mock = (() => {
       const st = agentState(u.u);
       if (st.mine.find(r => OPEN.includes(r.status))) throw new Error('You already have a request in progress.');
       if (st.cap && st.used >= st.cap) throw new Error('You\'ve used your ' + naira(st.cap) + ' daily limit. Speak to your coordinator.');
+      if ((db.centres[st.a.centre] || {}).clockOn && !clockedIn(u.u)) throw new Error('Clock in at the office first, then request airtime.');
       const r = addLive(st.a, 0); r.note = String(b.note || '');
       const auto = Number(db.settings.autoSendAmount);
       if (auto) { r.amount = auto; sendApi(r, 'Automatic', db.settings.defaultRoute === 'vtpass' ? 'vtpass' : 'flutterwave'); }
@@ -839,7 +942,38 @@ const Mock = (() => {
     'agent.mine'(u) {
       const st = agentState(u.u);
       const list = st.mine.slice(-10).reverse();
-      return clone({ requests: list, usedToday: st.used, cap: st.cap, open: list.find(r => OPEN.includes(r.status)) || null });
+      return clone(Object.assign({ requests: list, usedToday: st.used, cap: st.cap, open: list.find(r => OPEN.includes(r.status)) || null }, mineInfo(u)));
+    },
+    'agent.clock'(u, b) {
+      const a = db.agents.find(x => x.id === u.u), cc = db.centres[a.centre];
+      if (!cc.clockOn) throw new Error('Clock-in isn\'t switched on for your centre.');
+      if (cc.lat === '') throw new Error('Your coordinator hasn\'t set the office location yet.');
+      const ex = clockedIn(u.u); if (ex) return { at: ex.clockIn, already: true };
+      const R = 6371000, rad = x => x * Math.PI / 180, dLat = rad(b.lat - cc.lat), dLng = rad(b.lng - cc.lng);
+      let d = Math.round(2 * R * Math.asin(Math.sqrt(Math.sin(dLat / 2) ** 2 + Math.cos(rad(cc.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2)));
+      if (b.demo) d = 12;
+      if (d > cc.radius) throw new Error('You\'re about ' + (d >= 1000 ? (d / 1000).toFixed(1) + ' km' : d + ' m') + ' from the office. Clock in when you get there.');
+      const at = new Date().toISOString();
+      db.attendance.push({ date: lagosDay(Date.now()), agentId: u.u, agentName: a.name, centre: a.centre, clockIn: at, distance: d });
+      return { at, distance: d };
+    },
+    'agent.contacts'(u, b) { const a = db.agents.find(x => x.id === u.u); a.contactsLeft = Math.round(Number(b.left)); a.contactsAt = new Date().toISOString(); return mineInfo(u).contacts; },
+    'agent.contactRequest'(u, b) {
+      const a = db.agents.find(x => x.id === u.u);
+      if (db.contactReqs.find(x => x.agentId === u.u && x.status === 'pending')) throw new Error('You already have a contact request waiting.');
+      const left = b.left === '' || b.left == null ? (a.contactsLeft || 0) : Number(b.left);
+      a.contactsLeft = left; a.contactsAt = new Date().toISOString();
+      db.contactReqs.push({ id: 'C' + Date.now(), createdAt: new Date().toISOString(), agentId: a.id, agentName: a.name, centre: a.centre, remaining: left, status: 'pending' });
+      return mineInfo(u).contacts;
+    },
+    'contacts.done'(u, b) { const r = db.contactReqs.find(x => x.id === b.id && inScope(u, x.centre)); if (!r) throw new Error('Request not found.'); r.status = 'done'; return { ok: true }; },
+    'centres.get'(u) { return clone(scope(u).map(centreView)); },
+    'centre.save'(u, b) {
+      if (!scope(u).includes(b.name)) throw new Error('You can only change your own centre.');
+      const cc = db.centres[b.name], x = b.config;
+      if (x.clockOn && (x.lat === '' || x.lat == null) && cc.lat === '') throw new Error('Set the office location before switching clock-in on.');
+      if ('breakBatches' in x && x.breakBatches !== cc.breakBatches) delete rosters[lagosDay(Date.now()) + b.name];
+      Object.assign(cc, x); return clone(centreView(b.name));
     },
     'agent.cancel'(u, b) {
       const r = db.requests.find(x => x.id === b.id && x.agentId === u.u);
@@ -856,21 +990,21 @@ const Mock = (() => {
         return Object.assign(clone(r), { usedToday: st.used, cap: st.cap });
       });
       const done = mine.filter(r => !OPEN.includes(r.status) && lagosDay(r.createdAt) === today).slice(-40).reverse();
-      return clone({ open, done, sentToday: done.filter(r => r.status === 'sent').reduce((t, r) => t + r.amount, 0), serverTime: new Date().toISOString() });
+      const budgets = {}; scope(u).forEach(c => { budgets[c] = { budget: Number(db.centres[c].dailyBudget) || 0, used: centreUsed(c) }; });
+      const contactReqs = db.contactReqs.filter(r => r.status === 'pending' && inScope(u, r.centre));
+      return clone({ open, done, sentToday: done.filter(r => r.status === 'sent').reduce((t, r) => t + r.amount, 0), budgets, contactReqs, serverTime: new Date().toISOString() });
     },
     wallet() { return { flutterwave: { balance: Math.round(wallet), mode: 'test' }, vtpass: { balance: Math.round(vtWallet), mode: 'test' } }; },
     'req.api'(u, b) {
       const r = find(u, b.id, ['pending']);
-      const st = agentState(r.agentId); const used = st.used - (r.status !== 'pending' ? r.amount : 0);
-      if (st.cap && used + Number(b.amount) > st.cap) throw new Error(r.agentName + ' has ' + naira(Math.max(0, st.cap - used)) + ' left of their ' + naira(st.cap) + ' daily limit.');
+      capCheck(r, Number(b.amount));
       r.amount = Number(b.amount);
       sendApi(r, u.n, b.provider || 'flutterwave'); return clone(r);
     },
     'req.recheck'(u, b) { return clone(find(u, b.id, ['processing', 'sent', 'failed'])); },
     'req.ussd'(u, b) {
       const r = find(u, b.id, ['pending']);
-      const st = agentState(r.agentId); const used = st.used - (r.status !== 'pending' ? r.amount : 0);
-      if (st.cap && used + Number(b.amount) > st.cap) throw new Error(r.agentName + ' has ' + naira(Math.max(0, st.cap - used)) + ' left of their ' + naira(st.cap) + ' daily limit.');
+      capCheck(r, Number(b.amount));
       r.amount = Number(b.amount);
       Object.assign(r, { status: 'ussd', method: 'ussd', handledBy: u.n, handledAt: new Date().toISOString(), detail: 'Coordinator dialling' });
       const out = clone(r);
@@ -897,7 +1031,8 @@ const Mock = (() => {
       if (!phone) throw new Error('Enter a valid Nigerian mobile number, like 08031234567.');
       const dup = db.agents.find(a => a.phone === phone && a.id !== x.id);
       if (dup) throw new Error(phone + ' already belongs to ' + dup.name + '.');
-      const patch = { name: x.name.trim(), phone, network: normNet(x.network, phone), centre: x.centre, team: x.team || '',
+      if (x.id && !inScope(u, (db.agents.find(a => a.id === x.id) || {}).centre)) throw new Error('Agent not found.');
+      const patch = { name: x.name.trim(), phone, network: normNet(x.network, phone), centre: ownCentre(u, x.centre), team: x.team || '',
         active: x.active !== false, dailyCap: x.dailyCap === '' ? '' : Number(x.dailyCap) };
       let pin = String(x.pin || '');
       if (x.id) {
@@ -919,7 +1054,8 @@ const Mock = (() => {
         if (seen[phone]) { skipped.push({ row: i + 2, reason: 'Duplicate of row ' + seen[phone] }); return; }
         seen[phone] = i + 2;
         const ex = db.agents.find(a => a.phone === phone);
-        const patch = { name, phone, network: normNet(x.network, phone), centre: x.centre || '', team: x.team || '', dailyCap: x.dailyCap === '' || x.dailyCap == null ? '' : Number(x.dailyCap) };
+        const patch = { name, phone, network: normNet(x.network, phone), centre: ownCentre(u, x.centre), team: x.team || '', dailyCap: x.dailyCap === '' || x.dailyCap == null ? '' : Number(x.dailyCap) };
+        if (ex && !inScope(u, ex.centre)) { skipped.push({ row: i + 2, reason: 'Registered at another centre' }); return; }
         if (ex) { if (b.updateExisting) { Object.assign(ex, patch); updated++; } else skipped.push({ row: i + 2, reason: 'Already registered as ' + ex.name }); return; }
         const pin = String(1000 + rnd(9000));
         db.agents.push(Object.assign({ id: 'A' + String(db.agents.length + 1).padStart(4, '0'), active: true, hasPin: true, pin }, patch));
@@ -933,14 +1069,20 @@ const Mock = (() => {
       if (!x.name || !x.loginId) throw new Error('Enter a name and a login ID.');
       if (db.staff.find(s => s.loginId === x.loginId.toLowerCase() && s.id !== x.id)) throw new Error('Login ID "' + x.loginId + '" is taken.');
       let pin = x.pin || '';
-      if (x.id) { const s = db.staff.find(s => s.id === x.id); Object.assign(s, x, { loginId: x.loginId.toLowerCase(), pin: pin || s.pin }); return { ok: true, pin }; }
+      if (x.id) {
+        const s = db.staff.find(s => s.id === x.id); if (x.emailLogin && !pin) pin = String(1000 + rnd(9000));
+        Object.assign(s, x, { loginId: x.loginId.toLowerCase(), pin: pin || s.pin });
+        return { ok: true, pin, emailed: x.emailLogin && x.email ? x.email : undefined };
+      }
       pin = pin || String(1000 + rnd(9000));
       db.staff.push(Object.assign({}, x, { id: 'S' + String(db.staff.length + 1).padStart(4, '0'), loginId: x.loginId.toLowerCase(), pin }));
-      return { ok: true, pin };
+      return { ok: true, pin, emailed: x.email || undefined };
     }
   };
   const AD = ['admin', 'superadmin'];
-  const roles = { 'agent.request': ['agent'], 'agent.mine': ['agent'], 'agent.cancel': ['agent'], 'agents.save': AD, 'agents.bulk': AD, 'staff.list': AD, 'staff.save': AD, 'settings.save': AD, earnings: ['superadmin'] };
+  const AG = ['agent'];
+  const roles = { 'agent.request': AG, 'agent.mine': AG, 'agent.cancel': AG, 'agent.clock': AG, 'agent.contacts': AG, 'agent.contactRequest': AG,
+    'staff.list': AD, 'staff.save': AD, 'settings.save': AD, wallet: AD, earnings: ['superadmin'] };
   return {
     demoAgent: () => db.agents[0],
     call(action, b, token) {
@@ -992,6 +1134,11 @@ const ICON = {
   staff: '<path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   earnings: '<circle cx="12" cy="12" r="9"/><path d="M8.5 8v8M15.5 8v8M8.5 8l7 8M7 11h10M7 13.5h10"/>',
+  centre: '<path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-5h6v5"/><path d="M9 10h.01M15 10h.01M12 10h.01"/>',
+  contacts: '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7.5 17c.8-2 2.5-3 4.5-3s3.7 1 4.5 3"/>',
+  airtimeTab: '<path d="M6 3h4l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2"/>',
+  pin: '<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 10"/>',
   more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
   logout: '<path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h10"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
@@ -1064,11 +1211,40 @@ const initials = n => String(n || '?').replace(/[^\p{L}\s]/gu, ' ').split(/\s+/)
 const AV = ['#2D5BD7', '#0F8B6C', '#B76E00', '#8E44AD', '#C8333B', '#1A7F99', '#5B6478'];
 const avatar = n => { let x = 0; for (const c of String(n)) x = (x * 31 + c.charCodeAt(0)) % 997; return `<span class="avatar" style="background:${AV[x % AV.length]}" aria-hidden="true">${esc(initials(n))}</span>`; };
 
+const AGENT_TABS = [
+  { id: 'airtime', label: 'Airtime', icon: 'airtimeTab' },
+  { id: 'contacts', label: 'Contacts', icon: 'contacts' },
+  { id: 'day', label: 'My day', icon: 'clock' }
+];
+function lagosNowMins() {
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':');
+  return Number(p[0]) * 60 + Number(p[1]);
+}
+const toMins = t => { const p = String(t).split(':'); return Number(p[0]) * 60 + Number(p[1]); };
+const fmtTime = t => { const m = toMins(t), h = Math.floor(m / 60); return (h % 12 || 12) + ':' + String(m % 60).padStart(2, '0') + (h < 12 ? 'am' : 'pm'); };
+const inMins = n => n < 60 ? n + ' min' : Math.floor(n / 60) + ' h' + (n % 60 ? ' ' + (n % 60) + ' min' : '');
+function breakState(b) {
+  if (!b) return null;
+  const now = lagosNowMins(), s = toMins(b.start), e = toMins(b.end);
+  if (now < s) return { cls: 'soon', text: 'Starts in ' + inMins(s - now) };
+  if (now < e) return { cls: 'now', text: 'On break now, back in ' + inMins(e - now) };
+  return { cls: 'done', text: 'Break done for today' };
+}
+
 function renderAgent() {
   stopTimer();
+  S.agentTab = S.agentTab || 'airtime';
+  $('#app').innerHTML = `${topBar()}<main class="agent" id="agentMain"></main>
+    <nav class="agent-tabs" aria-label="Agent">${AGENT_TABS.map(t => `<button data-atab="${t.id}" ${t.id === S.agentTab ? 'aria-current="page"' : ''}>${icon(t.icon)}<span>${t.label}</span><i class="adot hidden" data-adot="${t.id}"></i></button>`).join('')}</nav>`;
+  $('#logoutBtn').onclick = logout;
+  $$('[data-atab]').forEach(b => b.onclick = () => { S.agentTab = b.dataset.atab; renderAgent(); window.scrollTo(0, 0); });
+  ({ airtime: agentAirtime, contacts: agentContactsView, day: agentDay })[S.agentTab]();
+}
+
+function agentAirtime() {
   const first = esc(String(S.user.name).split(' ')[0]);
-  $('#app').innerHTML = `${topBar()}
-    <main class="agent">
+  $('#agentMain').innerHTML = `
+      <div id="dayStrip" class="stack" style="gap:10px"></div>
       <section id="agentHome">
         <div class="hello">
           <p class="muted">Hi ${first}</p>
@@ -1079,7 +1255,7 @@ function renderAgent() {
           <svg class="call-ico" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 8c2 0 3 1 4 3l5 9c1 2 0 4-1 5l-4 3c2 6 8 12 14 14l3-4c1-1 3-2 5-1l9 5c2 1 3 2 3 4v6c0 3-2 5-5 5C29 57 7 35 7 12c0-3 2-4 4-4z" fill="currentColor"/><circle cx="48" cy="17" r="11" fill="#fff"/><path d="M48 11v12M42 17h12" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>
           <b>Request airtime</b>
         </button>
-        <p class="hint muted small">Your coordinator is alerted at once and sends it to your line.</p>
+        <p class="hint muted small" id="getHint">Your coordinator is alerted at once and sends it to your line.</p>
         <details class="note-box"><summary>Add a note for your coordinator</summary>
           <input type="text" id="agentNote" maxlength="140" placeholder="For example: on a long client call"></details>
       </section>
@@ -1088,9 +1264,7 @@ function renderAgent() {
         <div class="spread"><h3>Your airtime</h3><span class="small muted" id="capText"></span></div>
         <div class="meter" style="margin:12px 0 6px"><i id="capBar" style="width:0"></i></div>
         <div class="list" id="agentHistory"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
-      </section>
-    </main>`;
-  $('#logoutBtn').onclick = logout;
+      </section>`;
   api('me').then(me => { const c = $('#lineChip'); if (c && me.phone) c.innerHTML = `${netDot(me.network)} <span class="num">${esc(me.phone)}</span>`; else if (c) c.remove(); }).catch(() => {});
   $('#getBtn').onclick = e => act(e.currentTarget, async () => {
     await api('agent.request', { note: $('#agentNote').value });
@@ -1099,6 +1273,60 @@ function renderAgent() {
     refreshAgent();
   });
   refreshAgent();
+}
+
+function agentContactsView() {
+  $('#agentMain').innerHTML = `
+    <div class="hello"><h1>Contacts</h1><p class="muted">Keep your count up to date. When your list runs low, ask for more here.</p></div>
+    <div id="ctBox" class="stack"><div class="skel tall"></div></div>`;
+  refreshAgent();
+}
+
+function agentDay() {
+  $('#agentMain').innerHTML = `
+    <div class="hello"><h1>My day</h1><p class="muted">${new Date().toLocaleDateString('en-NG', { timeZone: 'Africa/Lagos', weekday: 'long', day: 'numeric', month: 'long' })}</p></div>
+    <div id="dayBox" class="stack"><div class="skel tall"></div><div class="skel tall"></div></div>`;
+  refreshAgent();
+}
+
+function doClock(btn) {
+  const send = (lat, lng, accuracy, demo) => act(btn, async () => {
+    const r = await api('agent.clock', { lat, lng, accuracy, demo });
+    toast(r.already ? 'You\'re already clocked in today.' : 'Clocked in at ' + clock(r.at) + '. Have a good day!');
+    refreshAgent();
+  });
+  if (!navigator.geolocation) { if (DEMO) return send(0, 0, 10, true); return toast('This phone can\'t share its location. Try another browser.', true); }
+  btn.disabled = true; const label = btn.innerHTML; btn.innerHTML = '<span class="pulse"></span> Finding your location…';
+  navigator.geolocation.getCurrentPosition(p => {
+    btn.disabled = false; btn.innerHTML = label;
+    send(p.coords.latitude, p.coords.longitude, p.coords.accuracy);
+  }, err => {
+    btn.disabled = false; btn.innerHTML = label;
+    if (DEMO) return send(0, 0, 10, true);
+    toast(err.code === 1 ? 'Allow location for this app in your browser settings, then try again.' : 'Couldn\'t get your location. Turn on GPS/location and try again.', true);
+  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+}
+
+function clockCard(d, compact) {
+  const c = d.clock;
+  if (!c.on) return compact ? '' : `<section class="panel day-card">${icon('pin')}<div><h3>Clock-in</h3><p class="muted small">Your centre doesn't use clock-in.</p></div></section>`;
+  if (c.at) return compact ? '' : `<section class="panel day-card ok">${icon('check')}<div><h3>Clocked in at ${clock(c.at)}</h3><p class="muted small">You're all set for today.</p></div></section>`;
+  if (!c.ready) return `<section class="panel day-card warn">${icon('pin')}<div><h3>Clock-in isn't ready</h3><p class="muted small">Your coordinator still needs to set the office location.</p></div></section>`;
+  return `<section class="panel clock-gate">
+    <div class="day-card" style="padding:0;border:0;box-shadow:none">${icon('pin')}<div><h3>Clock in to start your day</h3>
+    <p class="muted small">You need to be at the office (within ${c.radius} m). Airtime requests open once you've clocked in.</p></div></div>
+    <button class="btn charge block clock-btn" data-clock>${icon('pin')} Clock in now</button></section>`;
+}
+
+function breakCard(d, compact) {
+  const b = d.breakToday, st = breakState(b);
+  if (!b) return compact ? '' : `<section class="panel day-card">${icon('clock')}<div><h3>Break</h3><p class="muted small">No break schedule has been set for today.</p></div></section>`;
+  if (compact) return `<div class="break-pill ${st.cls}">${icon('clock')}<span>Your break today <b>${fmtTime(b.start)}–${fmtTime(b.end)}</b></span><small>${st.text}</small></div>`;
+  return `<section class="panel break-card ${st.cls}">
+    <p class="small muted">Your break today · Batch ${b.batch} of ${b.batches}</p>
+    <div class="break-time">${fmtTime(b.start)} <span>to</span> ${fmtTime(b.end)}</div>
+    <p class="break-state">${st.text}</p>
+    <p class="small muted">Break batches are shuffled fairly each day, so your time can change from day to day.</p></section>`;
 }
 
 function tracker(step, bad) {
@@ -1110,7 +1338,23 @@ async function refreshAgent() {
   let d;
   try { d = await api('agent.mine'); } catch (e) { toast(e.message, true); return; }
   S.agentState = d;
-  const box = $('#agentStatus'); if (!box) return;
+  const low = d.contacts.left !== null && d.contacts.left <= d.contacts.alertAt && !d.contacts.pending;
+  $$('[data-adot="contacts"]').forEach(x => x.classList.toggle('hidden', !low));
+  $$('[data-adot="day"]').forEach(x => x.classList.toggle('hidden', !(d.clock.on && !d.clock.at)));
+  if ($('#agentStatus')) paintAirtime(d);
+  if ($('#ctBox')) paintContacts(d);
+  if ($('#dayBox')) paintDay(d);
+  $$('[data-clock]').forEach(b => b.onclick = () => doClock(b));
+  stopTimer();
+  if (d.open || d.contacts.pending) S.timer = setInterval(refreshAgent, d.open ? 6000 : 20000);
+}
+
+function paintAirtime(d) {
+  const gate = d.clock.on && !d.clock.at;
+  $('#dayStrip').innerHTML = clockCard(d, true) + breakCard(d, true);
+  const gb = $('#getBtn');
+  if (gb) { gb.disabled = gate; $('#getHint').textContent = gate ? 'Clock in first to unlock airtime requests.' : 'Your coordinator is alerted at once and sends it to your line.'; }
+  const box = $('#agentStatus');
   const last = d.requests[0];
   const r = d.open || (last && mins(last.completedAt || last.createdAt) < 10 ? last : null);
   $('#agentHome').classList.toggle('hidden', !!d.open);
@@ -1149,15 +1393,54 @@ async function refreshAgent() {
     </div>`;
   const cb = $('#cancelBtn');
   if (cb) cb.onclick = e => act(e.currentTarget, async () => { await api('agent.cancel', { id: r.id }); refreshAgent(); });
-
   $('#capText').textContent = d.cap ? `${naira(d.usedToday)} of ${naira(d.cap)} used today` : `${naira(d.usedToday)} used today`;
   $('#capBar').style.width = d.cap ? Math.min(100, d.usedToday / d.cap * 100) + '%' : '0';
   $('#agentHistory').innerHTML = d.requests.length ? d.requests.map(x => `
     <div class="it"><span><b class="num">${x.amount ? naira(x.amount) : 'Request'}</b> <span class="muted small">${dateTime(x.createdAt)}</span></span>${chip(x.status)}</div>`).join('')
     : '<p class="muted small">Your requests will show here.</p>';
+}
 
-  stopTimer();
-  if (d.open) S.timer = setInterval(refreshAgent, 6000);
+function paintContacts(d) {
+  const c = d.contacts, low = c.left !== null && c.left <= c.alertAt;
+  const box = $('#ctBox');
+  box.innerHTML = `
+    <section class="panel contacts-count ${low ? 'low' : ''}">
+      <p class="small muted">Contacts left to call</p>
+      <div class="ct-num num">${c.left === null ? '–' : c.left.toLocaleString()}</div>
+      <p class="small muted">${c.at ? 'Updated ' + ago(c.at) : 'Not updated yet today'}${c.alertAt ? ' · Ask for more at ' + c.alertAt + ' or fewer' : ''}</p>
+      <form id="ctForm" class="ct-form">
+        <input type="number" name="left" min="0" inputmode="numeric" placeholder="How many are left?" value="${c.left === null ? '' : c.left}" aria-label="Contacts left">
+        <button class="btn primary">Update</button>
+      </form>
+    </section>
+    ${c.pending ? `<section class="status-card waiting stack">${art('agent-waiting', 'status-art float')}<b>More contacts requested</b>
+        <p class="muted">You asked at ${clock(c.pending)}. Your coordinator has been alerted and will load more contacts for you.</p></section>`
+      : low ? `<section class="ask-more">${icon('contacts')}<div><b>Only ${c.left} contacts left</b><p class="small">Tap below so your coordinator can give you more before you run out.</p></div>
+        <button class="btn charge block" id="askMore">Request more contacts</button></section>`
+      : `<button class="btn block" id="askMore">${icon('contacts')} Request more contacts</button>`}`;
+  $('#ctForm').onsubmit = e => {
+    e.preventDefault();
+    act(e.target.querySelector('.btn'), async () => {
+      const v = e.target.left.value;
+      if (v === '') throw new Error('Enter how many contacts you have left.');
+      await api('agent.contacts', { left: Number(v) });
+      toast('Contacts count updated');
+      refreshAgent();
+    });
+  };
+  const ask = $('#askMore');
+  if (ask) ask.onclick = () => act(ask, async () => {
+    const v = $('#ctForm').left.value;
+    await api('agent.contactRequest', { left: v === '' ? '' : Number(v) });
+    toast('Request sent. Your coordinator has been alerted.');
+    refreshAgent();
+  });
+}
+
+function paintDay(d) {
+  $('#dayBox').innerHTML = clockCard(d, false) + breakCard(d, false) + `
+    <section class="panel day-card">${icon('airtimeTab')}<div><h3>${naira(d.usedToday)} airtime today</h3>
+      <p class="muted small">${d.cap ? naira(Math.max(0, d.cap - d.usedToday)) + ' left of your ' + naira(d.cap) + ' daily limit' : 'No daily limit set'}</p></div></section>`;
 }
 
 /* =========================================================
@@ -1166,6 +1449,7 @@ async function refreshAgent() {
 const ALL_STAFF = ['coordinator', 'admin', 'superadmin'], ADMIN_ROLES = ['admin', 'superadmin'];
 const TABS = [
   { id: 'queue', label: 'Queue', roles: ALL_STAFF },
+  { id: 'centre', label: 'Centre', roles: ALL_STAFF },
   { id: 'dashboard', label: 'Dashboard', roles: ALL_STAFF },
   { id: 'earnings', label: 'Earnings', roles: ['superadmin'] },
   { id: 'requests', label: 'Requests', roles: ALL_STAFF },
@@ -1214,7 +1498,7 @@ function renderStaff() {
   };
   Object.values(S.charts).forEach(c => c.destroy()); S.charts = {};
   stopTimer();
-  ({ queue: viewQueue, dashboard: viewDashboard, earnings: viewEarnings, requests: viewRequests, agents: viewAgents, staff: viewStaff, settings: viewSettings })[tab]();
+  ({ queue: viewQueue, centre: viewCentre, dashboard: viewDashboard, earnings: viewEarnings, requests: viewRequests, agents: viewAgents, staff: viewStaff, settings: viewSettings })[tab]();
   if (tab !== 'queue') { S.timer = setInterval(() => pollQueue(false), 15000); pollQueue(false); }
 }
 window.addEventListener('hashchange', () => { if (S.user && S.user.role !== 'agent') renderStaff(); });
@@ -1284,10 +1568,11 @@ async function viewQueue() {
       <div class="stat-card hot"><span>Waiting now</span><b id="qWaiting">–</b></div>
       <div class="stat-card"><span>Sent today</span><b id="qSent">–</b></div>
       <div id="qWallets"></div>
+      <div id="qBudgets" style="display:contents"></div>
     </div>
     <div class="qgrid">
       <section><h2 class="sec">Waiting for airtime</h2><div id="openList" class="stack"><div class="skel tall"></div><div class="skel tall"></div></div></section>
-      <aside><div class="spread" style="margin-bottom:10px"><h2 class="sec" style="margin:0">Done today</h2>
+      <aside><div id="ctReqs"></div><div class="spread" style="margin-bottom:10px"><h2 class="sec" style="margin:0">Done today</h2>
         <button class="btn sm ghost ${S.sound ? '' : 'hidden'}" id="soundOff">Mute alerts</button></div>
         <div id="doneList" class="done-list list"></div></aside>
     </div>`;
@@ -1313,6 +1598,7 @@ async function viewQueue() {
 
 async function loadWallet() {
   const el = $('#qWallets'); if (!el) return;
+  if (!isAdmin()) { el.remove(); return; }
   const p = S.settings.providers || {};
   if (!p.vtpass && !p.flutterwave) { el.innerHTML = `<div class="stat-card"><span>Sending</span><b style="font-size:20px">USSD only</b></div>`; return; }
   try {
@@ -1331,7 +1617,8 @@ async function refreshQueue() {
   S.lastQ = q;
   $('#qWaiting').textContent = q.open.filter(r => r.status === 'pending').length;
   $('#qSent').textContent = naira(q.sentToday);
-  const key = JSON.stringify(q.open.map(r => [r.id, r.status, r.detail, r.amount])) + '|' + Object.keys(S.sending).join() + '|' + q.done.length;
+  paintBudgets(q); paintContactReqs(q);
+  const key = JSON.stringify(q.open.map(r => [r.id, r.status, r.detail, r.amount, r.usedToday])) + '|' + Object.keys(S.sending).join() + '|' + q.done.length + '|' + JSON.stringify(q.budgets || {});
   if (key === S.lastQueue) return;
   S.lastQueue = key;
   renderOpen();
@@ -1339,6 +1626,32 @@ async function refreshQueue() {
     <div class="it"><span>${avatar(r.agentName)}<span style="min-width:0"><b>${esc(r.agentName)}</b><small class="muted">${clock(r.createdAt)}${r.method ? ', ' + routeLabel(r.method) : ''}</small></span></span>
     <span class="r"><b class="num">${r.amount ? naira(r.amount) : '–'}</b>${chip(r.status)}</span></div>`).join('')
     : '<p class="muted small" style="padding:14px 0">Requests you handle today show here.</p>';
+}
+
+function budgetLeft(centre) {
+  const b = ((S.lastQ || {}).budgets || {})[centre];
+  return b && b.budget ? Math.max(0, b.budget - b.used) : Infinity;
+}
+function paintBudgets(q) {
+  const el = $('#qBudgets'); if (!el) return;
+  el.innerHTML = Object.keys(q.budgets || {}).map(c => {
+    const b = q.budgets[c];
+    if (!b.budget) return isAdmin() ? '' : `<div class="stat-card"><span>${esc(c)} budget</span><b style="font-size:17px">Not set</b><a class="small" href="#centre">Set it on the Centre page</a></div>`;
+    const left = Math.max(0, b.budget - b.used), pct = Math.min(100, b.used / b.budget * 100);
+    return `<div class="stat-card budget"><span>${esc(c)} budget left</span><b class="${pct >= 90 ? 'low' : ''}">${naira(left)}</b>
+      <div class="meter ${pct >= 90 ? 'hot' : ''}"><i style="width:${pct}%"></i></div><small class="muted">of ${naira(b.budget)} today</small></div>`;
+  }).join('');
+}
+function paintContactReqs(q) {
+  const el = $('#ctReqs'); if (!el) return;
+  const list = q.contactReqs || [];
+  el.innerHTML = list.length ? `<h2 class="sec">${icon('contacts')} Contact requests <span class="chip failed">${list.length}</span></h2>
+    <div class="done-list list" style="margin-bottom:18px">${list.map(r => `<div class="it"><span>${avatar(r.agentName)}<span style="min-width:0"><b>${esc(r.agentName)}</b>
+      <small class="muted">${r.remaining} left · ${ago(r.createdAt)}</small></span></span><button class="btn sm" data-ctdone="${r.id}">Done</button></div>`).join('')}</div>` : '';
+  $$('[data-ctdone]').forEach(b => b.onclick = () => act(b, async () => {
+    await api('contacts.done', { id: b.dataset.ctdone });
+    toast('Marked as done'); S.lastQueue = ''; refreshQueue();
+  }));
 }
 
 function renderOpen() {
@@ -1364,7 +1677,8 @@ function reqCard(r) {
   if (r.status === 'pending' && sending) return `<article class="ticket sending" data-id="${r.id}">${head(`<div class="t-amt"><span class="small muted">Sending</span><b>${naira(sending.amount)}</b></div>`)}
     <p class="row"><span class="pulse"></span>Sending by ${routeLabel(sending.route)}…</p></article>`;
   if (r.status === 'pending') {
-    const left = r.cap ? Math.max(0, r.cap - (r.usedToday || 0)) : Infinity;
+    const agentLeft = r.cap ? Math.max(0, r.cap - (r.usedToday || 0)) : Infinity, centreLeft = budgetLeft(r.centre);
+    const left = Math.min(agentLeft, centreLeft);
     const pct = r.cap ? Math.min(100, (r.usedToday || 0) / r.cap * 100) : 0;
     const route = chosenRoute();
     return `<article class="ticket ${late ? 'late' : ''}" data-id="${r.id}">${head(waitPill)}
@@ -1373,7 +1687,7 @@ function reqCard(r) {
       ${r.cap ? `<div class="meter ${pct >= 80 ? 'hot' : ''}"><i style="width:${pct}%"></i></div>` : ''}
     </div>
     <div class="amt-btns" role="group" aria-label="Send amount by ${routeLabel(route)}">
-      ${presets().map(a => `<button class="amt-btn" data-do="amt" data-amt="${a}" ${a > left ? 'disabled title="Over daily limit"' : ''}>${naira(a)}</button>`).join('')}
+      ${presets().map(a => `<button class="amt-btn" data-do="amt" data-amt="${a}" ${a > left ? `disabled title="${a > centreLeft ? 'Over the centre budget' : 'Over the agent\'s daily limit'}"` : ''}>${naira(a)}</button>`).join('')}
     </div>
     <div class="t-foot"><span>Tap an amount to send it now by <b>${routeLabel(route)}</b></span>
       <button class="btn sm danger" data-do="decline">Decline</button></div>
@@ -1614,6 +1928,126 @@ function drawDashboard(rows) {
   }
 }
 
+/* ---------- Centre (budget, contacts, breaks, clock-in) ---------- */
+async function viewCentre() {
+  $('#view').innerHTML = `
+    <div class="stack">
+      <div class="page-head hero">${art('agents-team', 'hero-art wide')}<div><h1>Centre</h1><p class="muted small">Today's airtime budget, contacts, break batches and clock-in.</p></div></div>
+      <div id="ctrPick"></div>
+      <div id="ctrBody"><div class="skel tall"></div></div>
+    </div>`;
+  let list;
+  try { list = await api('centres.get'); } catch (e) { $('#ctrBody').innerHTML = oops(e.message); return; }
+  if (!list.length) { $('#ctrBody').innerHTML = nodata('No centre yet', 'Ask an admin to add your centre in Settings.'); return; }
+  S.centres = list;
+  if (!list.find(c => c.name === S.ctr)) S.ctr = list[0].name;
+  if (list.length > 1) {
+    $('#ctrPick').innerHTML = `<div class="seg" role="tablist" aria-label="Centre">${list.map(c => `<button data-ctr="${esc(c.name)}" aria-pressed="${c.name === S.ctr}">${esc(c.name)}</button>`).join('')}</div>`;
+    $$('[data-ctr]').forEach(b => b.onclick = () => { S.ctr = b.dataset.ctr; $$('[data-ctr]').forEach(x => x.setAttribute('aria-pressed', x === b)); drawCentre(); });
+  }
+  drawCentre();
+}
+
+async function saveCentre(btn, config, msg) {
+  await act(btn, async () => {
+    const c = await api('centre.save', { name: S.ctr, config });
+    S.centres = S.centres.map(x => x.name === c.name ? c : x);
+    toast(msg || 'Saved');
+    drawCentre();
+  });
+}
+
+function drawCentre() {
+  const c = S.centres.find(x => x.name === S.ctr); if (!c) return;
+  const g = c.config, left = Math.max(0, g.dailyBudget - c.used), pct = g.dailyBudget ? Math.min(100, c.used / g.dailyBudget * 100) : 0;
+  const clocked = c.attendance.filter(a => a.at).length;
+  const lowCount = c.contacts.filter(x => x.left <= g.contactAlertAt).length;
+  $('#ctrBody').innerHTML = `
+  <div class="ctr-grid">
+    <section class="panel stack">
+      <div class="spread"><h2>${icon('airtimeTab')} Today's airtime budget</h2>${g.dailyBudget ? `<span class="chip ${left ? 'sent' : 'failed'}">${left ? 'Open' : 'Used up'}</span>` : '<span class="chip">No budget set</span>'}</div>
+      ${g.dailyBudget ? `<div><div class="budget-left num ${pct >= 90 ? 'hot' : ''}">${naira(left)}</div><p class="muted small">left of ${naira(g.dailyBudget)} · ${naira(c.used)} sent today</p></div>
+        <div class="meter ${pct >= 90 ? 'hot' : ''}"><i style="width:${pct}%"></i></div>` : `<p class="muted">Set a daily amount and it counts down as agents are topped up. ${naira(c.used)} sent today so far.</p>`}
+      <form id="fBudget" class="row" style="align-items:flex-end">
+        <label class="f" style="flex:1 1 180px">Daily budget (₦)<small>Resets every morning. 0 means no limit.</small><input type="number" name="dailyBudget" min="0" step="500" value="${g.dailyBudget || ''}" placeholder="e.g. 60000"></label>
+        <button class="btn primary">Save budget</button>
+      </form>
+      <p class="small muted">Each top-up counts at its full value: sending ₦1,000 takes ₦1,000 off the budget. When it runs out, sending is blocked until you raise it.</p>
+    </section>
+
+    <section class="panel stack">
+      <div class="spread"><h2>${icon('contacts')} Contacts</h2>${lowCount ? `<span class="chip failed">${lowCount} running low</span>` : ''}</div>
+      <form id="fContacts" class="row" style="align-items:flex-end">
+        <label class="f" style="flex:1 1 180px">Prompt agents to ask for more at<small>Agents see a "Request more contacts" button at or below this number.</small><input type="number" name="contactAlertAt" min="0" value="${g.contactAlertAt}"></label>
+        <button class="btn primary">Save</button>
+      </form>
+      ${c.contacts.length ? `<div class="list ct-list">${c.contacts.slice(0, 40).map(x => `<div class="it ${x.left <= g.contactAlertAt ? 'low' : ''}"><span>${avatar(x.name)}<span><b>${esc(x.name)}</b><small class="muted">${x.at ? ago(x.at) : ''}</small></span></span><b class="num">${x.left.toLocaleString()} left</b></div>`).join('')}</div>`
+        : '<p class="muted small">No agent has reported their contacts count yet.</p>'}
+      <p class="small muted">Requests for more contacts appear on the Queue page and on Telegram.</p>
+    </section>
+
+    <section class="panel stack">
+      <div class="spread"><h2>${icon('clock')} Break batches</h2><span class="chip ${g.breaksOn ? 'sent' : ''}">${g.breaksOn ? 'On' : 'Off'}</span></div>
+      <form id="fBreaks" class="stack" style="gap:12px">
+        <label class="check"><input type="checkbox" name="breaksOn" ${g.breaksOn ? 'checked' : ''}> Give agents break times in batches</label>
+        <div class="grid3">
+          <label class="f">Batches<select name="breakBatches"><option value="2" ${g.breakBatches == 2 ? 'selected' : ''}>2 batches</option><option value="3" ${g.breakBatches == 3 ? 'selected' : ''}>3 batches</option></select></label>
+          <label class="f">First break starts<input type="time" name="breakStart" value="${esc(g.breakStart)}"></label>
+          <label class="f">Each break (min)<input type="number" name="breakMinutes" min="5" max="180" value="${g.breakMinutes}"></label>
+        </div>
+        <div><button class="btn primary">Save breaks</button></div>
+      </form>
+      ${g.breaksOn ? `<p class="small muted">Today's batches, shuffled at random each day so everyone takes turns. ${c.agents} active agents.</p>
+        <div class="batches">${c.breaks.map(b => `<div class="batch"><div class="batch-head"><b>Batch ${b.batch}</b><span class="num">${fmtTime(b.start)}–${fmtTime(b.end)}</span></div>
+          <p class="small muted">${b.agents.length} agent${b.agents.length === 1 ? '' : 's'}</p><div class="names">${b.agents.map(n => `<span>${esc(n)}</span>`).join('') || '<span class="muted">Nobody yet</span>'}</div></div>`).join('')}</div>`
+        : '<p class="small muted">When on, each agent sees their break time for the day when they log in.</p>'}
+    </section>
+
+    <section class="panel stack">
+      <div class="spread"><h2>${icon('pin')} Clock-in</h2><span class="chip ${g.clockOn ? 'sent' : ''}">${g.clockOn ? 'On' : 'Off'}</span></div>
+      <form id="fClock" class="stack" style="gap:12px">
+        <label class="check"><input type="checkbox" name="clockOn" ${g.clockOn ? 'checked' : ''}> Agents must clock in at the office before requesting airtime</label>
+        <div class="loc-box">
+          <div><p class="small muted">Office location</p>
+            <p id="locText">${g.lat !== '' ? `<b class="num">${Number(g.lat).toFixed(5)}, ${Number(g.lng).toFixed(5)}</b> <a href="https://www.google.com/maps?q=${g.lat},${g.lng}" target="_blank" rel="noopener">View on map</a>` : '<span class="flag">Not set yet</span>'}</p></div>
+          <button type="button" class="btn" id="useLoc">${icon('pin')} Use my current location</button>
+          <input type="hidden" name="lat" value="${g.lat}"><input type="hidden" name="lng" value="${g.lng}">
+        </div>
+        <label class="f">Allowed distance from the office (metres)<small>150 m suits most offices. Phone GPS can be off by 20–50 m indoors.</small><input type="number" name="radius" min="30" max="2000" value="${g.radius}"></label>
+        <div><button class="btn primary">Save clock-in</button></div>
+      </form>
+      <p class="small muted">Set the location while standing inside the office. Clock-in only works within this distance, so agents can't clock in from home or on the way.</p>
+      ${g.clockOn ? `<div class="spread"><h3>Today: ${clocked} of ${c.agents} clocked in</h3><button class="btn sm" id="attCsv">Download CSV</button></div>
+        <div class="list att-list">${c.attendance.map(a => `<div class="it"><span>${avatar(a.name)}<b>${esc(a.name)}</b></span>${a.at ? `<span class="r"><b class="num">${clock(a.at)}</b><small class="muted">${a.distance} m away</small></span>` : '<span class="chip">Not yet</span>'}</div>`).join('')}</div>` : ''}
+    </section>
+  </div>`;
+
+  $('#fBudget').onsubmit = e => { e.preventDefault(); saveCentre(e.target.querySelector('.btn'), { dailyBudget: Number(e.target.dailyBudget.value || 0) }, 'Budget saved'); };
+  $('#fContacts').onsubmit = e => { e.preventDefault(); saveCentre(e.target.querySelector('.btn'), { contactAlertAt: Number(e.target.contactAlertAt.value || 0) }); };
+  $('#fBreaks').onsubmit = e => { e.preventDefault(); const f = e.target;
+    saveCentre(f.querySelector('.btn'), { breaksOn: f.breaksOn.checked, breakBatches: Number(f.breakBatches.value), breakStart: f.breakStart.value, breakMinutes: Number(f.breakMinutes.value) }, 'Break batches saved'); };
+  $('#fClock').onsubmit = e => { e.preventDefault(); const f = e.target;
+    saveCentre(f.querySelector('.btn.primary'), { clockOn: f.clockOn.checked, lat: f.lat.value === '' ? '' : Number(f.lat.value), lng: f.lng.value === '' ? '' : Number(f.lng.value), radius: Number(f.radius.value) }, 'Clock-in saved'); };
+  $('#useLoc').onclick = () => {
+    const b = $('#useLoc'), f = $('#fClock');
+    const setLoc = (lat, lng, acc) => {
+      f.lat.value = lat.toFixed(6); f.lng.value = lng.toFixed(6);
+      $('#locText').innerHTML = `<b class="num">${lat.toFixed(5)}, ${lng.toFixed(5)}</b> <span class="small muted">(accurate to about ${Math.round(acc)} m, not saved yet)</span>`;
+      if (acc > 100) toast('Location is rough (about ' + Math.round(acc) + ' m). Step near a window and try again for a better fix.', true);
+      else toast('Location found. Tap "Save clock-in" to keep it.');
+    };
+    if (!navigator.geolocation) return toast('This device can\'t share its location.', true);
+    b.disabled = true;
+    navigator.geolocation.getCurrentPosition(p => { b.disabled = false; setLoc(p.coords.latitude, p.coords.longitude, p.coords.accuracy); },
+      err => { b.disabled = false; if (DEMO) return setLoc(5.48363, 7.03325, 15);
+        toast(err.code === 1 ? 'Allow location for this app in your browser settings, then try again.' : 'Couldn\'t get your location. Turn on GPS and try again.', true); },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  };
+  const ac = $('#attCsv');
+  if (ac) ac.onclick = () => downloadCSV('clock-in-' + S.ctr + '-' + lagosDay(Date.now()) + '.csv',
+    [['Agent', 'Clocked in', 'Distance (m)']].concat(c.attendance.map(a => [a.name, a.at ? dateTime(a.at) : 'Not yet', a.distance])));
+}
+
 /* ---------- Earnings (super admin only) ---------- */
 async function viewEarnings() {
   if (!isOwner()) { location.hash = '#queue'; return; }
@@ -1731,20 +2165,21 @@ async function viewRequests() {
 /* ---------- Agents ---------- */
 let AGENTS = [];
 async function viewAgents() {
-  const admin = isAdmin();
+  const admin = true; // admins and coordinators can add and edit agents (coordinators: own centre only)
+  const fixed = myFixedCentre();
   $('#view').innerHTML = `
     <div class="stack">
       <div class="page-head hero">${art('agents-team', 'hero-art wide')}<div><h1>Agents</h1><p class="muted small">Everyone who can request airtime, and their lines.</p></div>
         ${admin ? `<div class="row"><button class="btn" id="bulkBtn">Upload a list</button><button class="btn primary" id="addBtn">Add agent</button></div>` : ''}</div>
       <div class="row"><input type="search" id="agQ" placeholder="Search name, phone or team" style="max-width:300px">
-        <select id="agCentre" style="width:auto"><option value="">All centres</option>${centres().map(c => `<option>${esc(c)}</option>`).join('')}</select>
+        ${fixed ? '' : `<select id="agCentre" style="width:auto"><option value="">All centres</option>${centres().map(c => `<option>${esc(c)}</option>`).join('')}</select>`}
         <label class="check small"><input type="checkbox" id="agInactive"> Show inactive</label></div>
       <div id="agBody"><p class="muted">Loading…</p></div>
     </div>`;
   if (admin) { $('#addBtn').onclick = () => agentForm(); $('#bulkBtn').onclick = bulkDialog; }
   try { AGENTS = await api('agents.list'); } catch (e) { $('#agBody').innerHTML = oops(e.message); return; }
   const draw = () => {
-    const q = $('#agQ').value.toLowerCase(), c = $('#agCentre').value, inact = $('#agInactive').checked;
+    const q = $('#agQ').value.toLowerCase(), c = $('#agCentre') ? $('#agCentre').value : '', inact = $('#agInactive').checked;
     const list = AGENTS.filter(a => (inact || a.active) && (!c || a.centre === c) && (!q || (a.name + a.phone + a.team).toLowerCase().includes(q)))
       .sort((a, b) => a.name.localeCompare(b.name));
     $('#agBody').innerHTML = `<p class="small muted" style="margin-bottom:8px">${list.length} agents</p>
@@ -1754,10 +2189,11 @@ async function viewAgents() {
         ${admin ? `<td><button class="btn sm" data-edit="${a.id}">Edit</button></td>` : ''}</tr>`).join('') || `<tr><td colspan="8" class="muted">No agents yet. ${admin ? 'Add one or upload a list.' : ''}</td></tr>`}</tbody></table></div>`;
     $$('[data-edit]').forEach(b => b.onclick = () => agentForm(AGENTS.find(a => a.id === b.dataset.edit)));
   };
-  ['#agQ', '#agCentre', '#agInactive'].forEach(s => $(s).addEventListener('input', draw));
+  ['#agQ', '#agCentre', '#agInactive'].forEach(s => $(s) && $(s).addEventListener('input', draw));
   draw();
 }
 
+function myFixedCentre() { return isAdmin() || S.user.centre === 'All' ? '' : S.user.centre; }
 function centreOptions(sel, withAll) {
   const list = (withAll ? ['All'] : []).concat(centres());
   if (sel && !list.includes(sel)) list.push(sel);
@@ -1774,7 +2210,7 @@ function agentForm(a) {
         <label class="f">Work phone number<input type="tel" name="phone" value="${esc(a.phone)}" required placeholder="08031234567"></label>
         <label class="f">Network<select name="network">${['', 'MTN', 'Airtel', 'Glo', '9mobile'].map(n => `<option value="${n}" ${n === a.network ? 'selected' : ''}>${n || 'Detect from number'}</option>`).join('')}</select>
           <small id="netHint"></small></label>
-        <label class="f">Centre<select name="centre">${centreOptions(a.centre)}</select></label>
+        <label class="f">Centre${myFixedCentre() ? `<select name="centre" disabled><option>${esc(myFixedCentre())}</option></select>` : `<select name="centre">${centreOptions(a.centre)}</select>`}</label>
         <label class="f">Team <small>Optional</small><input type="text" name="team" value="${esc(a.team)}"></label>
         <label class="f">Daily limit (₦) <small>Blank uses the default, ${naira(S.settings.dailyCapDefault)}</small><input type="number" name="dailyCap" min="0" step="50" value="${esc(a.dailyCap)}"></label>
         <label class="f">${isNew ? 'PIN' : 'New PIN'} <small>${isNew ? 'Blank creates one for you' : 'Leave blank to keep the current PIN'}</small><input type="text" name="pin" inputmode="numeric" pattern="\\d{4,6}" maxlength="6"></label>
@@ -1804,7 +2240,7 @@ function agentForm(a) {
 function bulkDialog() {
   const m = modal(`
     <div class="upload-head">${art('upload', 'upload-art float')}<h2>Upload a list of agents</h2></div>
-    <p class="muted" style="margin:6px 0 14px">Use a CSV or Excel file with these columns: <b>name</b>, <b>phone</b>, network, centre, team, daily limit. Only name and phone are required; the network is detected from the number if left blank.</p>
+    <p class="muted" style="margin:6px 0 14px">Use a CSV or Excel file with these columns: <b>name</b>, <b>phone</b>, network, centre, team, daily limit. Only name and phone are required; the network is detected from the number if left blank.${myFixedCentre() ? ` Everyone in the file is added to <b>${esc(myFixedCentre())}</b>.` : ''}</p>
     <div class="row"><input type="file" id="bulkFile" accept=".csv,.xlsx,.xls"><button class="btn sm" id="tplBtn">Download template</button></div>
     <div id="bulkPreview" style="margin-top:16px"></div>`, true);
   $('#tplBtn', m).onclick = () => downloadCSV('agents-template.csv', [['name', 'phone', 'network', 'centre', 'team', 'daily limit'],
@@ -1858,8 +2294,8 @@ async function viewStaff() {
   $('#addStaff').onclick = () => staffForm();
   let list;
   try { list = await api('staff.list'); } catch (e) { $('#stBody').innerHTML = oops(e.message); return; }
-  $('#stBody').innerHTML = `<div class="tablewrap"><table><thead><tr><th>Name</th><th>Login ID</th><th>Role</th><th>Centre</th><th>Phone alerts</th><th>Status</th><th></th></tr></thead>
-    <tbody>${list.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.loginId)}</td><td>${ROLE_LABEL[s.role] || 'Coordinator'}</td><td>${esc(s.centre)}</td>
+  $('#stBody').innerHTML = `<div class="tablewrap"><table><thead><tr><th>Name</th><th>Login ID</th><th>Role</th><th>Centre</th><th>Email</th><th>Phone alerts</th><th>Status</th><th></th></tr></thead>
+    <tbody>${list.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.loginId)}</td><td>${ROLE_LABEL[s.role] || 'Coordinator'}</td><td>${esc(s.centre)}</td><td>${s.email ? esc(s.email) : '<span class="muted">Not set</span>'}</td>
       <td>${s.telegramChatId ? 'Telegram on' : '<span class="muted">Not set</span>'}</td><td>${s.active ? 'Active' : '<span class="muted">Inactive</span>'}</td>
       <td><button class="btn sm" data-st="${s.id}">Edit</button></td></tr>`).join('')}</tbody></table></div>`;
   $$('[data-st]').forEach(b => b.onclick = () => staffForm(list.find(s => s.id === b.dataset.st)));
@@ -1875,16 +2311,23 @@ function staffForm(s) {
         <label class="f">Login ID<input type="text" name="loginId" value="${esc(s.loginId)}" required placeholder="e.g. ada.imo"></label>
         <label class="f">Role<select name="role"><option value="coordinator" ${s.role === 'coordinator' ? 'selected' : ''}>Coordinator</option><option value="admin" ${s.role === 'admin' ? 'selected' : ''}>Admin</option>${isOwner() ? `<option value="superadmin" ${s.role === 'superadmin' ? 'selected' : ''}>Super admin</option>` : ''}</select></label>
         <label class="f">Centre<select name="centre">${centreOptions(s.centre, true)}</select></label>
+        <label class="f">Email <small>Login details and instructions are emailed here</small><input type="email" name="email" value="${esc(s.email || '')}" placeholder="name@example.com" autocomplete="off"></label>
         <label class="f">Telegram chat ID <small>See README for how to find it</small><input type="text" name="telegramChatId" value="${esc(s.telegramChatId)}"></label>
         <label class="f">${isNew ? 'PIN' : 'New PIN'} <small>${isNew ? 'Blank creates one' : 'Blank keeps the current PIN'}</small><input type="text" name="pin" inputmode="numeric" pattern="\\d{4,8}" maxlength="8"></label>
       </div>
       <label class="check"><input type="checkbox" name="active" ${s.active ? 'checked' : ''}> Active</label>
+      ${isNew ? '<p class="small muted">If you add an email, their login ID, PIN and how-to instructions are emailed to them straight away.</p>'
+        : '<label class="check"><input type="checkbox" name="emailLogin"> Email them new login details (creates a new PIN)</label>'}
       <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">${isNew ? 'Add person' : 'Save changes'}</button></div>
     </form>`);
   const f = $('#stForm', m);
   f.onsubmit = e => { e.preventDefault(); act(f.querySelector('.btn.primary'), async () => {
-    const r = await api('staff.save', { staff: { id: s.id, name: f.name.value, loginId: f.loginId.value, role: f.role.value, centre: f.centre.value, telegramChatId: f.telegramChatId.value, active: f.active.checked, pin: f.pin.value } });
-    if (r.pin) modal(`<h2>PIN for ${esc(f.name.value)}</h2><p class="muted" style="margin:6px 0 16px">They log in with “${esc(f.loginId.value.toLowerCase())}” and this PIN.</p><div class="pinbox">${esc(r.pin)}</div>
+    const emailLogin = !!(f.emailLogin && f.emailLogin.checked);
+    if (emailLogin && !f.email.value.trim()) throw new Error('Add their email address first.');
+    const r = await api('staff.save', { staff: { id: s.id, name: f.name.value, loginId: f.loginId.value, role: f.role.value, centre: f.centre.value, email: f.email.value, telegramChatId: f.telegramChatId.value, active: f.active.checked, pin: f.pin.value, emailLogin } });
+    const mail = r.emailed ? `<p class="status-card done" style="padding:12px 14px;margin-top:14px">${icon('check')} Login details and instructions emailed to <b>${esc(r.emailed)}</b>.</p>`
+      : r.emailError ? `<p class="status-card bad" style="padding:12px 14px;margin-top:14px">The email couldn't be sent: ${esc(r.emailError)}. Share the PIN with them yourself.</p>` : '';
+    if (r.pin) modal(`<h2>PIN for ${esc(f.name.value)}</h2><p class="muted" style="margin:6px 0 16px">They log in with “${esc(f.loginId.value.toLowerCase())}” and this PIN.</p><div class="pinbox">${esc(r.pin)}</div>${mail}
       <div class="row" style="justify-content:flex-end;margin-top:18px"><button class="btn primary" data-close>Done</button></div>`);
     else closeModal();
     toast('Saved'); viewStaff();
