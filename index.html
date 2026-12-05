@@ -651,6 +651,23 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
 
+/** A random ID kept on this phone. The backend links each agent to one phone and each phone to one agent. */
+let DEV_MEM = '';
+function deviceId() {
+  let d = store.get('ad_dev');
+  if (!d || typeof d !== 'string') {
+    d = DEV_MEM || ('dv_' + Array.from(crypto.getRandomValues(new Uint8Array(16)), b => (b % 36).toString(36)).join(''));
+    DEV_MEM = d; store.set('ad_dev', d);
+  }
+  return d;
+}
+function deviceLabel() {
+  const ua = navigator.userAgent || '';
+  const os = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? 'iPhone' : /Windows/i.test(ua) ? 'Windows' : /Mac OS/i.test(ua) ? 'Mac' : /Linux/i.test(ua) ? 'Linux' : 'Phone';
+  const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
+  return os + ' · ' + br + ' · ' + screen.width + '×' + screen.height;
+}
+
 const S = {
   token: store.get('ad_token') || '',
   user: store.get('ad_user'),
@@ -801,7 +818,7 @@ async function api(action, data = {}) {
     const r = await fetch(API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action, token: tok, ...data })
+      body: JSON.stringify({ action, token: tok, device: deviceId(), deviceLabel: deviceLabel(), ...data })
     });
     res = await r.json();
   }
@@ -841,8 +858,11 @@ const Mock = (() => {
   const OWNER_KEYS = ['rateFlutterwave', 'rateVtpass', 'rateUssd'];
   const rateOf = m => Number(db.settings[{ flutterwave: 'rateFlutterwave', vtpass: 'rateVtpass', ussd: 'rateUssd' }[m]]) || 0;
   let vtWallet = 96300;
-  const CDEF = { dailyBudget: 0, breaksOn: false, breakBatches: 2, breakStart: '12:00', breakMinutes: 30, clockOn: false, lat: '', lng: '', radius: 150, contactAlertAt: 100 };
+  const CDEF = { dailyBudget: 0, breaksOn: false, breakBatches: 2, breakStart: '12:00', breakMinutes: 30, clockOn: false, lat: '', lng: '', radius: 150, contactAlertAt: 100, deviceLock: true };
   db.centres = { Imo: Object.assign({}, CDEF, { dailyBudget: 60000, breaksOn: true, breakBatches: 3, lat: 5.48363, lng: 7.03325 }), Umuahia: Object.assign({}, CDEF) };
+  db.cpin = { Imo: '2468', Umuahia: '' };
+  db.wallet = { Imo: { on: true, base: 150000, since: new Date().toISOString(), topups: [{ at: new Date(Date.now() - 2 * 864e5).toISOString(), amount: 150000, by: 'Office admin', note: 'Bank transfer', after: 150000 }] },
+    Umuahia: { on: false, base: 0, since: new Date().toISOString(), topups: [] } };
   db.attendance = []; db.contactReqs = []; const rosters = {};
   let wallet = 184500;
   const first = ['Chiamaka','Emeka','Ngozi','Obinna','Adaeze','Chidi','Ifeoma','Uchenna','Amarachi','Kelechi','Chinonso','Nkechi','Ikenna','Oluchi','Tochukwu','Ebere','Somto','Chisom','Nnamdi','Ogechi','Ifeanyi','Uju','Chukwudi','Amaka','Ugochi','Ekene','Onyinye','Kosi','Munachi','Nneka','Obioma','Chika','Ebuka','Ijeoma','Kenechukwu','Adanna'];
@@ -855,7 +875,7 @@ const Mock = (() => {
   first.forEach((f, i) => {
     const phone = pick(pre) + String(1000000 + rnd(8999999));
     db.agents.push({ id: 'A' + String(i + 1).padStart(4, '0'), name: f + ' ' + pick(last), phone, network: detectNet(phone),
-      centre: i < 24 ? 'Imo' : 'Umuahia', team: 'Team ' + (1 + (i % 4)), active: i !== 35, dailyCap: '', hasPin: true, pin: '1234' });
+      centre: i < 24 ? 'Imo' : 'Umuahia', team: 'Team ' + (1 + (i % 4)), active: i !== 35, dailyCap: '', hasPin: true, pin: '1234', device: i % 3 ? 'Android · Chrome · 412×915' : '', deviceAt: i % 3 ? new Date(Date.now() - (i + 1) * 864e5).toISOString() : '' });
   });
   db.staff = [
     { id: 'S0001', name: 'Owner', loginId: 'admin', role: 'superadmin', centre: 'All', telegramChatId: '', active: true, pin: '1234' },
@@ -929,9 +949,12 @@ const Mock = (() => {
     return { a, mine, used, cap };
   };
   const centreUsed = c => { const t = lagosDay(Date.now()); return db.requests.filter(r => r.centre === c && lagosDay(r.createdAt) === t && ['pending', 'processing', 'ussd', 'sent'].includes(r.status)).reduce((s, r) => s + r.amount, 0); };
+  const walBal = c => { const w = db.wallet[c]; if (!w) return 0; return w.base - db.requests.filter(r => r.centre === c && ['processing', 'ussd', 'sent'].includes(r.status) && (r.handledAt || r.createdAt) >= w.since).reduce((t, r) => t + r.amount, 0); };
+  const walView = c => { const w = db.wallet[c] || { on: false, topups: [] }; return { on: !!w.on, balance: walBal(c), topups: clone(w.topups.slice().reverse().slice(0, 12)) }; };
   const capCheck = (r, amount) => {
     const st = agentState(r.agentId); const used = st.used - (r.status !== 'pending' ? r.amount : 0);
     if (st.cap && used + amount > st.cap) throw new Error(r.agentName + ' has ' + naira(Math.max(0, st.cap - used)) + ' left of their ' + naira(st.cap) + ' daily limit.');
+    const w = db.wallet[r.centre]; if (w && w.on && amount > walBal(r.centre)) throw new Error(r.centre + ' has ' + naira(Math.max(0, walBal(r.centre))) + ' in its airtime balance, which is less than ' + naira(amount) + '. Ask your admin to add money to it.');
     const bud = Number((db.centres[r.centre] || {}).dailyBudget) || 0;
     if (bud) { const cu = centreUsed(r.centre); if (cu + amount > bud) throw new Error(r.centre + ' has ' + naira(Math.max(0, bud - cu)) + ' left of today\'s ' + naira(bud) + ' airtime budget. The coordinator can raise it on the Centre page.'); }
   };
@@ -957,7 +980,7 @@ const Mock = (() => {
   const scope = u => Object.keys(db.centres).filter(c => inScope(u, c));
   const centreView = c => {
     const cc = db.centres[c], mine = db.agents.filter(a => a.centre === c && a.active), r = cc.breaksOn ? roster(c) : {};
-    return { name: c, config: clone(cc), used: centreUsed(c), agents: mine.length,
+    return { name: c, config: clone(cc), pin: db.cpin[c] || '', wallet: walView(c), used: centreUsed(c), agents: mine.length,
       breaks: cc.breaksOn ? Array.from({ length: cc.breakBatches }, (_, k) => Object.assign({ batch: k + 1, agents: mine.filter(a => r[a.id] === k).map(a => a.name).sort() }, slot(cc, k))) : [],
       attendance: mine.map(a => { const x = clockedIn(a.id); return { name: a.name, at: x ? x.clockIn : '', distance: x ? x.distance : '' }; })
         .sort((p, q) => (p.at ? 0 : 1) - (q.at ? 0 : 1) || String(p.at).localeCompare(String(q.at)) || p.name.localeCompare(q.name)),
@@ -987,7 +1010,19 @@ const Mock = (() => {
       const s = db.staff.find(x => x.loginId === id);
       const a = !s && db.agents.find(x => x.phone === normPhone(id));
       const who = s || a;
+      if (a && who && who.active && !who.pin) {
+        // new agent: first sign-in with the centre PIN, then choose a personal PIN
+        const cp = db.cpin[a.centre] || '';
+        if (!cp) throw new Error('Your centre PIN has not been set yet. Ask your coordinator.');
+        if (String(b.pin) !== cp) throw new Error('That login and PIN don\'t match.');
+        if (!b.newPin) return { needPin: true, name: a.name };
+        if (!/^\d{4,6}$/.test(String(b.newPin))) throw new Error('Your PIN must be 4 to 6 digits.');
+        if (String(b.newPin) === cp) throw new Error('Choose a PIN different from the centre PIN.');
+        a.pin = String(b.newPin); a.hasPin = true; a.device = a.device || deviceLabel(); a.deviceAt = a.deviceAt || new Date().toISOString();
+        return { token: 'demo:' + a.id, user: { id: a.id, role: 'agent', centre: a.centre, name: a.name } };
+      }
       if (!who || !who.active || who.pin !== String(b.pin)) throw new Error('That login and PIN don\'t match.');
+      if (a && !a.device) { a.device = deviceLabel(); a.deviceAt = new Date().toISOString(); }
       return { token: 'demo:' + who.id, user: { id: who.id, role: s ? s.role : 'agent', centre: who.centre, name: who.name } };
     },
     me(u) { const a = db.agents.find(x => x.id === u.u); return { id: u.u, role: u.r, centre: u.c, name: u.n, phone: a?.phone, network: a?.network }; },
@@ -1053,12 +1088,21 @@ const Mock = (() => {
       return mineInfo(u).contacts;
     },
     'contacts.done'(u, b) { const r = db.contactReqs.find(x => x.id === b.id && inScope(u, x.centre)); if (!r) throw new Error('Request not found.'); Object.assign(r, { status: 'done', doneAt: new Date().toISOString(), by: u.n }); return { ok: true }; },
+    'wallet.topup'(u, b) {
+      if (!scope(u).includes(b.centre)) throw new Error('Pick a centre.');
+      const amt = Math.round(Number(b.amount)); if (!isFinite(amt) || !amt) throw new Error('Enter the amount to add.');
+      const w = db.wallet[b.centre]; if (walBal(b.centre) + amt < 0) throw new Error('That would take ' + b.centre + ' below zero. Its balance is ' + naira(walBal(b.centre)) + '.');
+      w.base += amt; w.on = true; w.topups.push({ at: new Date().toISOString(), amount: amt, by: u.n, note: String(b.note || '').slice(0, 100), after: walBal(b.centre) });
+      return clone(centreView(b.centre));
+    },
     'centres.get'(u) { return clone(scope(u).map(centreView)); },
     'centre.save'(u, b) {
       if (!scope(u).includes(b.name)) throw new Error('You can only change your own centre.');
       const cc = db.centres[b.name], x = b.config;
       if (x.clockOn && (x.lat === '' || x.lat == null) && cc.lat === '') throw new Error('Set the office location before switching clock-in on.');
       if ('breakBatches' in x && x.breakBatches !== cc.breakBatches) delete rosters[lagosDay(Date.now()) + b.name];
+      if ('walletOn' in x) { if (!['admin', 'superadmin'].includes(u.r)) throw new Error('Only an admin can change this.'); db.wallet[b.name].on = !!x.walletOn; delete x.walletOn; }
+      if ('pin' in x) { const p = String(x.pin || '').trim(); if (p && !/^\d{4,6}$/.test(p)) throw new Error('Centre PIN must be 4 to 6 digits.'); db.cpin[b.name] = p; delete x.pin; }
       Object.assign(cc, x); return clone(centreView(b.name));
     },
     'agent.cancel'(u, b) {
@@ -1076,7 +1120,7 @@ const Mock = (() => {
         return Object.assign(clone(r), { usedToday: st.used, cap: st.cap });
       });
       const done = mine.filter(r => !OPEN.includes(r.status) && lagosDay(r.createdAt) === today).slice(-40).reverse();
-      const budgets = {}; scope(u).forEach(c => { budgets[c] = { budget: Number(db.centres[c].dailyBudget) || 0, used: centreUsed(c) }; });
+      const budgets = {}; scope(u).forEach(c => { budgets[c] = { budget: Number(db.centres[c].dailyBudget) || 0, used: centreUsed(c), wallet: walView(c) }; });
       const contactReqs = db.contactReqs.filter(r => r.status === 'pending' && inScope(u, r.centre));
       return clone({ open, done, sentToday: done.filter(r => r.status === 'sent').reduce((t, r) => t + r.amount, 0), budgets, contactReqs, serverTime: new Date().toISOString() });
     },
@@ -1123,17 +1167,18 @@ const Mock = (() => {
       let pin = String(x.pin || '');
       if (x.id) {
         const a = db.agents.find(a => a.id === x.id);
-        if (pin || x.resetPin) { pin = pin || String(1000 + rnd(9000)); a.pin = pin; }
+        if (pin) { a.pin = pin; a.hasPin = true; }
+        else if (x.resetPin) { a.pin = ''; a.hasPin = false; }
+        if (x.releaseDevice) { a.device = ''; a.deviceAt = ''; }
         Object.assign(a, patch);
-        return { agent: pubAgent(a), pin };
+        return { agent: pubAgent(a), pin, centrePin: db.cpin[a.centre] || '' };
       }
-      pin = pin || String(1000 + rnd(9000));
-      const a = Object.assign({ id: 'A' + String(db.agents.length + 1).padStart(4, '0'), hasPin: true, pin }, patch);
+      const a = Object.assign({ id: 'A' + String(db.agents.length + 1).padStart(4, '0'), hasPin: !!pin, pin, device: '' }, patch);
       db.agents.push(a);
-      return { agent: pubAgent(a), pin };
+      return { agent: pubAgent(a), pin, centrePin: db.cpin[a.centre] || '' };
     },
     'agents.bulk'(u, b) {
-      let added = 0, updated = 0; const skipped = [], pins = [], seen = {};
+      let added = 0, updated = 0; const skipped = [], pins = [], seen = {}, cps = {};
       b.rows.forEach((x, i) => {
         const phone = normPhone(x.phone), name = String(x.name || '').trim();
         if (!name || !phone) { skipped.push({ row: i + 2, reason: !name ? 'Missing name' : 'Invalid phone number' }); return; }
@@ -1143,11 +1188,10 @@ const Mock = (() => {
         const patch = { name, phone, network: normNet(x.network, phone), centre: ownCentre(u, x.centre), team: x.team || '', dailyCap: x.dailyCap === '' || x.dailyCap == null ? '' : Number(x.dailyCap) };
         if (ex && !inScope(u, ex.centre)) { skipped.push({ row: i + 2, reason: 'Registered at another centre' }); return; }
         if (ex) { if (b.updateExisting) { Object.assign(ex, patch); updated++; } else skipped.push({ row: i + 2, reason: 'Already registered as ' + ex.name }); return; }
-        const pin = String(1000 + rnd(9000));
-        db.agents.push(Object.assign({ id: 'A' + String(db.agents.length + 1).padStart(4, '0'), active: true, hasPin: true, pin }, patch));
-        pins.push({ name, phone, centre: patch.centre, pin }); added++;
+        db.agents.push(Object.assign({ id: 'A' + String(db.agents.length + 1).padStart(4, '0'), active: true, hasPin: false, pin: '', device: '' }, patch));
+        cps[patch.centre] = db.cpin[patch.centre] || ''; added++;
       });
-      return { added, updated, skipped, pins };
+      return { added, updated, skipped, pins, centrePins: Object.keys(cps).map(c => ({ centre: c, pin: cps[c] })) };
     },
     'staff.list'(u) { return db.staff.filter(s => u.r === 'superadmin' || s.role !== 'superadmin').map(({ pin, ...s }) => clone(s)); },
     'staff.save'(u, b) {
@@ -1267,7 +1311,8 @@ const ICON = {
   coffee: '<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3v3M12 3v3"/>',
   more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
   logout: '<path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h10"/>',
-  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'
 };
 const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
 
@@ -1294,7 +1339,7 @@ function renderLogin() {
       </section>
       <section class="login-form">
         <form id="loginForm" autocomplete="on" class="stack">
-          <div><h2>Log in</h2><p class="muted">Agents use their work phone number. Coordinators use their login ID.</p></div>
+          <div><h2>Log in</h2><p class="muted">Agents use their work phone number. Coordinators use their login ID. First time? Use the centre PIN from your coordinator, then choose your own.</p></div>
           <label class="f">Phone number or login ID<input type="text" name="loginId" autocomplete="username" required></label>
           <label class="f">PIN<input type="password" name="pin" class="pin" inputmode="numeric" autocomplete="current-password" required></label>
           <button class="btn primary block" type="submit" style="min-height:48px">Log in</button>
@@ -1305,14 +1350,36 @@ function renderLogin() {
   const form = $('#loginForm');
   form.addEventListener('submit', async e => {
     e.preventDefault();
+    if (form.dataset.step) return; // the choose-a-PIN step handles its own submit
     await act(form.querySelector('button[type=submit]'), async () => {
       const r = await api('login', { loginId: form.loginId.value, pin: form.pin.value });
+      if (r.needPin) return choosePin(r.name, form.loginId.value, form.pin.value);
       S.token = r.token; S.user = r.user;
       store.set('ad_token', r.token); store.set('ad_user', r.user);
       boot();
     });
   });
   $$('[data-demo]').forEach(b => b.onclick = () => { form.loginId.value = b.dataset.demo; form.pin.value = '1234'; form.requestSubmit(); });
+}
+
+/** First sign-in with the centre PIN: the agent chooses a personal PIN, then goes straight in. */
+function choosePin(name, loginId, centrePin) {
+  const box = $('#loginForm');
+  box.dataset.step = 'pin';
+  box.innerHTML = `
+    <div><h2>Welcome, ${esc(String(name).split(' ')[0])}</h2><p class="muted">Choose your own PIN. You'll use it every time from now on, so keep it to yourself.</p></div>
+    <label class="f">Your new PIN<small>4 to 6 digits</small><input type="tel" name="newPin" class="pin" inputmode="numeric" pattern="\\d{4,6}" minlength="4" maxlength="6" autocomplete="new-password" required></label>
+    <button class="btn primary block" type="submit" style="min-height:48px">Save PIN and log in</button>`;
+  box.onsubmit = e => {
+    e.preventDefault();
+    act(box.querySelector('button[type=submit]'), async () => {
+      const r = await api('login', { loginId, pin: centrePin, newPin: box.newPin.value });
+      S.token = r.token; S.user = r.user;
+      store.set('ad_token', r.token); store.set('ad_user', r.user);
+      boot();
+    });
+  };
+  box.newPin.focus();
 }
 
 function topBar() {
@@ -1837,15 +1904,22 @@ function paintQueue(q) {
 
 function budgetLeft(centre) {
   const b = ((S.lastQ || {}).budgets || {})[centre];
-  return b && b.budget ? Math.max(0, b.budget - b.used) : Infinity;
+  const day = b && b.budget ? Math.max(0, b.budget - b.used) : Infinity;
+  return Math.min(day, walletLeft(centre));
+}
+function walletLeft(centre) {
+  const b = ((S.lastQ || {}).budgets || {})[centre];
+  return b && b.wallet && b.wallet.on ? Math.max(0, b.wallet.balance) : Infinity;
 }
 function paintBudgets(q) {
   const el = $('#qBudgets'); if (!el) return;
   el.innerHTML = Object.keys(q.budgets || {}).map(c => {
     const b = q.budgets[c];
-    if (!b.budget) return isAdmin() ? '' : `<div class="stat-card"><span>${esc(c)} budget</span><b style="font-size:17px">Not set</b><a class="small" href="#centre">Set it on the Centre page</a></div>`;
+    const wal = b.wallet && b.wallet.on ? `<div class="stat-card"><span>${esc(c)} airtime balance</span><b class="${b.wallet.balance < 5000 ? 'low' : ''}">${naira(Math.max(0, b.wallet.balance))}</b>
+      <small class="muted">${b.wallet.balance < 5000 ? 'Running low. Ask your admin to add money.' : 'Your centre\'s own money'}</small></div>` : '';
+    if (!b.budget) return wal + ( isAdmin() ? '' : `<div class="stat-card"><span>${esc(c)} budget</span><b style="font-size:17px">Not set</b><a class="small" href="#centre">Set it on the Centre page</a></div>`);
     const left = Math.max(0, b.budget - b.used), pct = Math.min(100, b.used / b.budget * 100);
-    return `<div class="stat-card budget"><span>${esc(c)} budget left</span><b class="${pct >= 90 ? 'low' : ''}">${naira(left)}</b>
+    return wal + `<div class="stat-card budget"><span>${esc(c)} budget left</span><b class="${pct >= 90 ? 'low' : ''}">${naira(left)}</b>
       <div class="meter ${pct >= 90 ? 'hot' : ''}"><i style="width:${pct}%"></i></div><small class="muted">of ${naira(b.budget)} today</small></div>`;
   }).join('');
 }
@@ -1901,7 +1975,7 @@ function reqCard(r) {
       ${r.cap ? `<div class="meter ${pct >= 80 ? 'hot' : ''}"><i style="width:${pct}%"></i></div>` : ''}
     </div>
     <div class="amt-btns" role="group" aria-label="Send amount by ${routeLabel(route)}">
-      ${presets().map(a => `<button class="amt-btn" data-do="amt" data-amt="${a}" ${a > left ? `disabled title="${a > centreLeft ? 'Over the centre budget' : 'Over the agent\'s daily limit'}"` : ''}>${naira(a)}</button>`).join('')}
+      ${presets().map(a => `<button class="amt-btn" data-do="amt" data-amt="${a}" ${a > left ? `disabled title="${a > walletLeft(r.centre) ? 'Over the centre\'s airtime balance' : a > centreLeft ? 'Over the centre budget' : 'Over the agent\'s daily limit'}"` : ''}>${naira(a)}</button>`).join('')}
     </div>
     <div class="t-foot"><span>${isAdmin() ? `Tap an amount to send it now by <b>${routeLabel(route)}</b>` : route === 'ussd' ? 'Tap an amount to open the bank code in your dialler' : 'Tap an amount to send it now'}</span>
       <button class="btn sm danger" data-do="decline">Decline</button></div>
@@ -2180,6 +2254,30 @@ function drawCentre() {
   $('#ctrBody').innerHTML = `
   <div class="ctr-grid">
     <section class="panel stack">
+      <div class="spread"><h2>${icon('airtimeTab')} Airtime balance</h2><span class="chip ${c.wallet.on ? (c.wallet.balance >= 5000 ? 'sent' : 'failed') : ''}">${c.wallet.on ? (c.wallet.balance >= 5000 ? 'On' : 'Low') : 'Not set up'}</span></div>
+      ${c.wallet.on ? `<div><div class="budget-left num ${c.wallet.balance < 5000 ? 'hot' : ''}">${naira(Math.max(0, c.wallet.balance))}</div><p class="muted small">This centre's own money. Every top-up comes out of it at full value, and sending stops when it runs out. Other centres can't use it.</p></div>`
+        : `<p class="muted">${isAdmin() ? 'Add money to give this centre its own balance. From then on it can only send what it has.' : 'Your admin hasn\'t given this centre its own balance yet.'}</p>`}
+      ${isAdmin() ? `<form id="fWallet" class="row" style="align-items:flex-end">
+        <label class="f" style="flex:1 1 140px">Add money (₦)<small>Use a minus to correct a mistake.</small><input type="number" name="amount" step="500" required placeholder="e.g. 100000"></label>
+        <label class="f" style="flex:1 1 140px">Note <small>Optional</small><input type="text" name="note" maxlength="100" placeholder="e.g. Transfer ref"></label>
+        <button class="btn primary">Add money</button></form>
+        ${c.wallet.on || c.wallet.topups.length ? `<label class="check"><input type="checkbox" id="walOn" ${c.wallet.on ? 'checked' : ''}> Centre can only send what is in its balance</label>` : ''}
+        <p class="small muted">Across all centres: ${naira(S.centres.reduce((t, x) => t + (x.wallet.on ? Math.max(0, x.wallet.balance) : 0), 0))} held. Keep your Flutterwave balance at or above this.</p>` : ''}
+      ${c.wallet.topups.length ? `<div class="list">${c.wallet.topups.map(t => `<div class="it"><span><b>${t.amount > 0 ? '+' : '−'}${naira(Math.abs(t.amount))}</b><small class="muted">${esc(t.by)}${t.note ? ' · ' + esc(t.note) : ''}</small></span><span class="r"><small class="muted">${new Date(t.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></span></div>`).join('')}</div>` : ''}
+    </section>
+
+    <section class="panel stack">
+      <div class="spread"><h2>${icon('lock')} Agent sign-in</h2><span class="chip ${c.pin ? 'sent' : 'failed'}">${c.pin ? 'Ready' : 'Set a PIN'}</span></div>
+      <form id="fPin" class="row" style="align-items:flex-end">
+        <label class="f" style="flex:1 1 180px">Centre PIN<small>4 to 6 digits. Used only for an agent's first sign-in.</small><input type="text" name="pin" inputmode="numeric" pattern="\\d{4,6}" maxlength="6" value="${esc(c.pin)}" placeholder="e.g. 482915" autocomplete="off"></label>
+        <button class="btn primary">Save PIN</button>
+      </form>
+      <p class="small muted">New agents sign in once with their phone number and this PIN, then choose their own. After that this PIN no longer opens their account.</p>
+      <label class="check"><input type="checkbox" id="devLock" ${g.deviceLock !== false ? 'checked' : ''}> Lock each agent to one phone, and each phone to one agent</label>
+      <p class="small muted">${g.deviceLock !== false ? 'On: an agent can only use the first phone they log in on, and no one else can use that phone. If someone gets a new phone, release the old one on the Agents page.' : 'Off: agents can log in on any phone, including shared ones. Clock-in still needs the office location.'}</p>
+    </section>
+
+    <section class="panel stack">
       <div class="spread"><h2>${icon('airtimeTab')} Today's airtime budget</h2>${g.dailyBudget ? `<span class="chip ${left ? 'sent' : 'failed'}">${left ? 'Open' : 'Used up'}</span>` : '<span class="chip">No budget set</span>'}</div>
       ${g.dailyBudget ? `<div><div class="budget-left num ${pct >= 90 ? 'hot' : ''}">${naira(left)}</div><p class="muted small">left of ${naira(g.dailyBudget)} · ${naira(c.used)} sent today</p></div>
         <div class="meter ${pct >= 90 ? 'hot' : ''}"><i style="width:${pct}%"></i></div>` : `<p class="muted">Set a daily amount and it counts down as agents are topped up. ${naira(c.used)} sent today so far.</p>`}
@@ -2237,6 +2335,12 @@ function drawCentre() {
     </section>
   </div>`;
 
+  const fw = $('#fWallet'); if (fw) fw.onsubmit = e => { e.preventDefault(); act(fw.querySelector('.btn'), async () => {
+    const r = await api('wallet.topup', { centre: S.ctr, amount: Number(fw.amount.value), note: fw.note.value });
+    S.centres = S.centres.map(x => x.name === r.name ? r : x); toast('Money added'); drawCentre(); }); };
+  const wo = $('#walOn'); if (wo) wo.onchange = e => saveCentre(e.target, { walletOn: e.target.checked }, e.target.checked ? 'Balance limit on' : 'Balance limit off');
+  $('#devLock').onchange = e => saveCentre(e.target, { deviceLock: e.target.checked }, e.target.checked ? 'Phone lock on' : 'Phone lock off');
+  $('#fPin').onsubmit = e => { e.preventDefault(); saveCentre(e.target.querySelector('.btn'), { pin: e.target.pin.value.trim() }, 'Centre PIN saved'); };
   $('#fBudget').onsubmit = e => { e.preventDefault(); saveCentre(e.target.querySelector('.btn'), { dailyBudget: Number(e.target.dailyBudget.value || 0) }, 'Budget saved'); };
   $('#fContacts').onsubmit = e => { e.preventDefault(); saveCentre(e.target.querySelector('.btn'), { contactAlertAt: Number(e.target.contactAlertAt.value || 0) }); };
   $('#fBreaks').onsubmit = e => { e.preventDefault(); const f = e.target;
@@ -2399,10 +2503,11 @@ async function viewAgents() {
     const list = AGENTS.filter(a => (inact || a.active) && (!c || a.centre === c) && (!q || (a.name + a.phone + a.team).toLowerCase().includes(q)))
       .sort((a, b) => a.name.localeCompare(b.name));
     $('#agBody').innerHTML = `<p class="small muted" style="margin-bottom:8px">${list.length} agents</p>
-      <div class="tablewrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Network</th><th>Centre</th><th>Team</th><th class="r">Daily limit</th><th>Status</th>${admin ? '<th></th>' : ''}</tr></thead>
+      <div class="tablewrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Network</th><th>Centre</th><th>Team</th><th class="r">Daily limit</th><th>Status</th><th>Linked phone</th>${admin ? '<th></th>' : ''}</tr></thead>
       <tbody>${list.map(a => `<tr><td>${esc(a.name)}</td><td class="num">${esc(a.phone)}</td><td>${netDot(a.network)}</td><td>${esc(a.centre)}</td><td>${esc(a.team)}</td>
         <td class="r num">${a.dailyCap === '' ? '<span class="muted">Default</span>' : naira(a.dailyCap)}</td><td>${a.active ? 'Active' : '<span class="muted">Inactive</span>'}</td>
-        ${admin ? `<td><button class="btn sm" data-edit="${a.id}">Edit</button></td>` : ''}</tr>`).join('') || `<tr><td colspan="8" class="muted">No agents yet. ${admin ? 'Add one or upload a list.' : ''}</td></tr>`}</tbody></table></div>`;
+        <td>${a.device ? `<span class="chip sent" title="${esc(a.device)}${a.deviceAt ? ' · since ' + new Date(a.deviceAt).toLocaleDateString('en-GB') : ''}">Linked</span>` : '<span class="muted small">Not yet</span>'}</td>
+        ${admin ? `<td><button class="btn sm" data-edit="${a.id}">Edit</button></td>` : ''}</tr>`).join('') || `<tr><td colspan="9" class="muted">No agents yet. ${admin ? 'Add one or upload a list.' : ''}</td></tr>`}</tbody></table></div>`;
     $$('[data-edit]').forEach(b => b.onclick = () => agentForm(AGENTS.find(a => a.id === b.dataset.edit)));
   };
   ['#agQ', '#agCentre', '#agInactive'].forEach(s => $(s) && $(s).addEventListener('input', draw));
@@ -2429,11 +2534,14 @@ function agentForm(a) {
         <label class="f">Centre${myFixedCentre() ? `<select name="centre" disabled><option>${esc(myFixedCentre())}</option></select>` : `<select name="centre">${centreOptions(a.centre)}</select>`}</label>
         <label class="f">Team <small>Optional</small><input type="text" name="team" value="${esc(a.team)}"></label>
         <label class="f">Daily limit (₦) <small>Blank uses the default, ${naira(S.settings.dailyCapDefault)}</small><input type="number" name="dailyCap" min="0" step="50" value="${esc(a.dailyCap)}"></label>
-        <label class="f">${isNew ? 'PIN' : 'New PIN'} <small>${isNew ? 'Blank creates one for you' : 'Leave blank to keep the current PIN'}</small><input type="text" name="pin" inputmode="numeric" pattern="\\d{4,6}" maxlength="6"></label>
+        <label class="f">${isNew ? 'PIN' : 'New PIN'} <small>${isNew ? 'Leave blank. They sign in with the centre PIN and choose their own' : 'Leave blank to keep the current PIN'}</small><input type="text" name="pin" inputmode="numeric" pattern="\\d{4,6}" maxlength="6"></label>
       </div>
+      ${isNew ? '' : `<div class="status-card stack" style="gap:6px"><b>Phone</b>
+        <p class="small muted">${a.device ? `Linked to ${esc(a.device)}${a.deviceAt ? ', since ' + new Date(a.deviceAt).toLocaleDateString('en-GB') : ''}. Only this phone can open ${esc(a.name.split(' ')[0])}'s account, and no other agent can use it.` : 'Not linked yet. The first phone they log in on becomes theirs.'}</p>
+        ${a.device ? '<div><button type="button" class="btn sm" id="relDev">Release this phone</button></div>' : ''}</div>`}
       <label class="check"><input type="checkbox" name="active" ${a.active ? 'checked' : ''}> Active, can log in and request airtime</label>
       <div class="row" style="justify-content:flex-end">
-        ${isNew ? '' : '<button type="button" class="btn ghost" id="resetPin" style="margin-right:auto">Create a new PIN</button>'}
+        ${isNew ? '' : '<button type="button" class="btn ghost" id="resetPin" style="margin-right:auto">Reset PIN</button>'}
         <button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">${isNew ? 'Add agent' : 'Save changes'}</button></div>
     </form>`);
   const f = $('#agForm', m);
@@ -2446,11 +2554,15 @@ function agentForm(a) {
     if (r.pin) modal(`<h2>PIN for ${esc(r.agent.name)}</h2><p class="muted" style="margin:6px 0 16px">Give this to the agent privately. They log in with ${esc(r.agent.phone)} and this PIN.</p>
       <div class="pinbox">${esc(r.pin)}</div><div class="row" style="justify-content:flex-end;margin-top:18px"><button class="btn primary" data-close>Done</button></div>`);
     else closeModal();
-    toast(isNew ? 'Agent added' : 'Changes saved');
+    if (extra && extra.releaseDevice) toast('Phone released. They can log in on a new phone.');
+    else if (extra && extra.resetPin) toast(r.centrePin ? 'PIN reset. They sign in with the centre PIN ' + r.centrePin + ' and choose a new one.' : 'PIN reset. Set the centre PIN on the Centre page so they can sign in.', !r.centrePin);
+    else if (isNew && !r.pin) toast(r.centrePin ? 'Agent added. They sign in with their phone number and the centre PIN ' + r.centrePin + '.' : 'Agent added. Set the centre PIN on the Centre page so they can sign in.', !r.centrePin);
+    else toast(isNew ? 'Agent added' : 'Changes saved');
     if (location.hash === '#agents' || currentTab() === 'agents') viewAgents();
   });
   f.onsubmit = e => { e.preventDefault(); save(f.querySelector('.btn.primary')); };
   const rp = $('#resetPin', m); if (rp) rp.onclick = () => save(rp, { resetPin: true });
+  const rd = $('#relDev', m); if (rd) rd.onclick = () => save(rd, { releaseDevice: true });
 }
 
 function bulkDialog() {
@@ -2494,10 +2606,9 @@ function bulkDialog() {
       $('#bulkPreview').innerHTML = `
         <div class="status-card done stack"><b>Import finished</b>
           <p>${r.added} added, ${r.updated} updated, ${r.skipped.length} skipped.</p>
-          ${r.pins.length ? '<p>Each new agent has a PIN. Download the PIN sheet now; it won\'t be shown again.</p>' : ''}</div>
+          ${r.added ? (r.centrePins || []).map(c => c.pin ? `<p>${esc(c.centre)} agents sign in with their phone number and the centre PIN <b class="num">${esc(c.pin)}</b>, then choose their own PIN.</p>` : `<p class="flag">Set the centre PIN for ${esc(c.centre)} on the Centre page, so its new agents can sign in.</p>`).join('') : ''}</div>
         ${r.skipped.length ? `<div class="tablewrap" style="margin-top:12px;max-height:200px"><table><thead><tr><th>Row</th><th>Skipped because</th></tr></thead><tbody>${r.skipped.map(s => `<tr><td>${s.row}</td><td>${esc(s.reason)}</td></tr>`).join('')}</tbody></table></div>` : ''}
-        <div class="row" style="justify-content:flex-end;margin-top:14px">${r.pins.length ? '<button class="btn charge" id="pinSheet">Download PIN sheet</button>' : ''}<button class="btn primary" data-close>Done</button></div>`;
-      const ps = $('#pinSheet'); if (ps) ps.onclick = () => downloadCSV('agent-pins.csv', [['Name', 'Phone (login)', 'Centre', 'PIN']].concat(r.pins.map(p => [p.name, p.phone, p.centre, p.pin])));
+        <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn primary" data-close>Done</button></div>`;
       AGENTS = await api('agents.list');
       if (currentTab() === 'agents') viewAgents();
     });
