@@ -660,6 +660,8 @@ body:has(.agent-tabs) .toast{bottom:calc(100px + env(safe-area-inset-bottom,0px)
   .stat-card b{font-size:21px}
   .stat-card span{font-size:12px}
 }
+.acct-box{display:grid;gap:4px;padding:12px 14px;border-radius:var(--r-md);background:color-mix(in srgb,var(--charge) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--charge) 35%,transparent)}
+.acct-no{display:flex;align-items:center;justify-content:space-between;gap:10px}.acct-no b{font:800 24px/1.1 var(--display);letter-spacing:2px;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -884,7 +886,7 @@ const Mock = (() => {
   const db = { agents: [], staff: [], requests: [], settings: {
     presets: '500,1000,2000', maxAmount: '2000', dailyCapDefault: '5000', cooldownMinutes: '30', autoSendAmount: '0',
     centres: 'Imo,Umuahia', ussdBankName: 'GTBank', ussdTemplate: '*737*{amount}*{phone}#', reminderMinutes: '3',
-    escalateMinutes: '10', appUrl: '', defaultRoute: 'flutterwave', vtpassMode: 'sandbox', digestHour: '20', inactiveDays: '0', backupKeep: '14',
+    escalateMinutes: '10', appUrl: '', defaultRoute: 'flutterwave', vtpassMode: 'sandbox', digestHour: '20', inactiveDays: '0', backupKeep: '14', depositBank: 'GTBank', depositAccountNo: '0123456789', depositAccountName: 'Bravo Airtime Ltd',
     providers: { flutterwave: true, vtpass: true }, flwMode: 'test', hasTelegram: true,
     rateFlutterwave: '3', rateVtpass: '2', rateUssd: '0' } };
   const OWNER_KEYS = ['rateFlutterwave', 'rateVtpass', 'rateUssd'];
@@ -1160,6 +1162,7 @@ const Mock = (() => {
       w.base += amt; w.on = true; w.topups.push({ at: new Date().toISOString(), amount: amt, by: u.n, note: String(b.note || '').slice(0, 100), after: walBal(b.centre) });
       return clone(centreView(b.centre));
     },
+    'deposit.account'() { return { bank: db.settings.depositBank || '', number: db.settings.depositAccountNo || '', name: db.settings.depositAccountName || '' }; },
     'deposit.report'(u, b) {
       if (!scope(u).includes(b.centre)) throw new Error('Pick a centre.');
       const amt = Math.round(Number(b.amount)); if (!(amt >= 1000)) throw new Error('Enter the amount you sent (₦1,000 or more).');
@@ -2433,6 +2436,15 @@ const depChip = d => `<span class="chip ${d.status === 'approved' ? 'sent' : d.s
 async function setupDeposits(c) {
   const f = $('#fDep'); if (!f) return;
   let ready = null;
+  api('deposit.account').then(a => {
+    const box = $('#depAcct'); if (!box) return;
+    box.classList.remove('hidden');
+    if (!a.number) { box.innerHTML = isAdmin() ? '<p class="small" style="margin:0">Add the bank account centres should pay into: <a href="#settings">Settings</a>.</p>' : '<p class="small" style="margin:0"><b>Ask your admin</b> for the account to send the money to.</p>'; return; }
+    box.innerHTML = `<small class="muted">Send the money to</small>
+      <div class="acct-no"><b id="acctNo">${esc(a.number)}</b><button type="button" class="btn sm" id="acctCopy">Copy</button></div>
+      <div><b>${esc(a.name)}</b> · ${esc(a.bank)}</div>`;
+    $('#acctCopy').onclick = async () => { try { await navigator.clipboard.writeText(a.number); toast('Account number copied'); } catch (e) { toast(a.number); } };
+  }).catch(() => {});
   f.file.onchange = async () => {
     ready = null; const p = $('#depPrev'); p.classList.add('hidden');
     if (!f.file.files[0]) return;
@@ -2521,7 +2533,8 @@ function drawCentre() {
 
     <section class="panel stack" id="depPanel">
       <div class="spread"><h2>${icon('airtimeTab')} Deposits</h2><span class="chip" id="depChip" style="display:none"></span></div>
-      <p class="muted small">${isAdmin() ? 'Transfers reported by centres. Check the receipt, then approve to add the money to the centre\'s balance.' : 'Sent money to the Flutterwave account? Report it here with a photo of the receipt. An admin approves it and your balance goes up.'}</p>
+      <p class="muted small">${isAdmin() ? 'Transfers reported by centres. Check the receipt, then approve to add the money to the centre\'s balance.' : 'Transferred money for airtime? Report it here with a photo of the receipt. An admin approves it and your balance goes up.'}</p>
+      <div id="depAcct" class="acct-box hidden"></div>
       <form id="fDep" class="stack" style="gap:10px">
         <div class="row" style="align-items:flex-end">
           <label class="f" style="flex:1 1 140px">Amount sent (₦)<input type="number" name="amount" min="1000" step="500" required placeholder="e.g. 100000"></label>
@@ -3045,6 +3058,13 @@ function viewSettings() {
           ${field('escalateMinutes', 'Alert admins after (minutes)', '', 'number')}
           ${field('appUrl', 'Link to this app', 'Used for the button in Telegram alerts')}
         </div></section>
+      <section class="panel stack"><h2>Where centres send money</h2>
+        <p class="small muted">Shown to coordinators on their Deposits panel and in their welcome email. Nothing else about how airtime is sent is shown to them.</p>
+        <div class="grid2">
+          ${field('depositBank', 'Bank')}
+          ${field('depositAccountNo', 'Account number')}
+          ${field('depositAccountName', 'Account name')}
+        </div></section>
       <section class="panel stack"><h2>Running by itself</h2>
         <div class="grid2">
           ${field('digestHour', 'Daily summary at (hour, 0 to 23)', 'Sent by Telegram, or email if Telegram isn\'t set up. Type off to stop it.')}
@@ -3062,7 +3082,7 @@ function viewSettings() {
   f.onsubmit = e => {
     e.preventDefault();
     const out = { defaultRoute: (f.querySelector('[name=defaultRoute]:checked') || {}).value || 'ussd' };
-    ['presets', 'maxAmount', 'dailyCapDefault', 'cooldownMinutes', 'vtpassMode', 'digestHour', 'inactiveDays', 'backupKeep', 'ussdBankName', 'ussdTemplate', 'reminderMinutes', 'escalateMinutes', 'appUrl', 'centres'].forEach(k => out[k] = f[k].value);
+    ['presets', 'maxAmount', 'dailyCapDefault', 'cooldownMinutes', 'vtpassMode', 'digestHour', 'inactiveDays', 'backupKeep', 'depositBank', 'depositAccountNo', 'depositAccountName', 'ussdBankName', 'ussdTemplate', 'reminderMinutes', 'escalateMinutes', 'appUrl', 'centres'].forEach(k => out[k] = f[k].value);
     act(f.querySelector('.btn.primary'), async () => { S.settings = await api('settings.save', { settings: out }); toast('Settings saved'); });
   };
 }
