@@ -211,6 +211,9 @@ main{width:100%;max-width:1240px;margin:0 auto;padding:28px 28px 60px}
 .stat-card.hot{background:var(--charge);border-color:var(--charge);color:var(--charge-ink)}
 .stat-card.hot span{color:var(--charge-ink);opacity:.75}
 .stat-card .low{color:var(--stop)}
+.cc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px 18px;margin-top:4px}
+.cc-part{display:grid;gap:2px;min-width:0}
+.cc-part b{font:800 24px/1.1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
 #qWallets{display:contents}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden;background:var(--surface);box-shadow:var(--sh1)}
 .seg button{border:0;background:transparent;padding:8px 14px;font-weight:600;cursor:pointer;color:var(--muted)}
@@ -2037,14 +2040,24 @@ function walletLeft(centre) {
 }
 function paintBudgets(q) {
   const el = $('#qBudgets'); if (!el) return;
+  // One card per centre: airtime left and today's budget left, side by side.
   el.innerHTML = Object.keys(q.budgets || {}).map(c => {
-    const b = q.budgets[c];
-    const wal = b.wallet && b.wallet.on ? `<div class="stat-card"><span>${esc(c)} airtime balance</span><b class="${b.wallet.balance < 5000 ? 'low' : ''}">${b.wallet.balance < 0 ? '−' : ''}${naira(Math.abs(b.wallet.balance))}</b>
-      <small class="muted">${b.wallet.balance < 0 ? 'Using central funds. Your next top-up settles it.' : b.wallet.balance < 5000 ? (b.wallet.overdraft ? 'Running low. Central funds will cover you after this.' : 'Running low. Ask your admin to add money.') : 'Your centre\'s own money'}</small></div>` : '';
-    if (!b.budget) return wal + ( isAdmin() ? '' : `<div class="stat-card"><span>${esc(c)} budget</span><b style="font-size:17px">Not set</b><a class="small" href="#centre">Set it on the Centre page</a></div>`);
-    const left = Math.max(0, b.budget - b.used), pct = Math.min(100, b.used / b.budget * 100);
-    return wal + `<div class="stat-card budget"><span>${esc(c)} budget left</span><b class="${pct >= 90 ? 'low' : ''}">${naira(left)}</b>
-      <div class="meter ${pct >= 90 ? 'hot' : ''}"><i style="width:${pct}%"></i></div><small class="muted">of ${naira(b.budget)} today</small></div>`;
+    const b = q.budgets[c], w = b.wallet && b.wallet.on ? b.wallet : null;
+    const parts = [];
+    if (w) {
+      const low = w.balance < 5000;
+      parts.push(`<div class="cc-part"><small class="muted">Airtime left</small><b class="${low ? 'low' : ''}">${w.balance < 0 ? '−' : ''}${naira(Math.abs(w.balance))}</b>
+        <small class="muted">${w.balance < 0 ? 'Using central funds' : low ? (w.overdraft ? 'Low. Central funds cover next' : (isAdmin() ? 'Running low' : 'Low. Ask your admin')) : 'Centre\'s own money'}</small></div>`);
+    }
+    if (b.budget) {
+      const left = Math.max(0, b.budget - b.used), pct = Math.min(100, b.used / b.budget * 100);
+      parts.push(`<div class="cc-part"><small class="muted">Budget left today</small><b class="${pct >= 90 ? 'low' : ''}">${naira(left)}</b>
+        <div class="meter ${pct >= 90 ? 'hot' : ''}"><i style="width:${pct}%"></i></div><small class="muted">of ${naira(b.budget)}</small></div>`);
+    } else if (!isAdmin()) {
+      parts.push(`<div class="cc-part"><small class="muted">Budget left today</small><b style="font-size:17px">Not set</b><a class="small" href="#centre">Set it on the Centre page</a></div>`);
+    }
+    if (!parts.length) return '';
+    return `<div class="stat-card centre-card" style="grid-column:span ${parts.length > 1 ? 2 : 1}"><span>${esc(c)}</span><div class="cc-grid">${parts.join('')}</div></div>`;
   }).join('');
 }
 function contactCard(r) {
