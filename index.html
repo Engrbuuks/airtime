@@ -211,6 +211,24 @@ main{width:100%;max-width:1240px;margin:0 auto;padding:28px 28px 60px}
 .stat-card.hot{background:var(--charge);border-color:var(--charge);color:var(--charge-ink)}
 .stat-card.hot span{color:var(--charge-ink);opacity:.75}
 .stat-card .low{color:var(--stop)}
+#qBudgets{grid-column:1/-1;display:block}#qBudgets:empty{display:none}
+.cs-strip,.cs-one{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--sh1)}
+.cs-strip summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 14px}
+.cs-strip summary::-webkit-details-marker{display:none}
+.cs-t{display:grid;gap:1px}.cs-t b{font:800 16px/1.2 var(--display)}.cs-t small{color:var(--muted);font-size:12.5px}
+.cs-flags{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0}
+.cs-chev{margin-left:auto;width:9px;height:9px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg);transition:transform .2s}
+.cs-strip[open] .cs-chev{transform:rotate(-135deg)}
+.cs-list{border-top:1px solid var(--line);max-height:46vh;overflow:auto}
+.cs-row{display:grid;grid-template-columns:minmax(80px,1.1fr) minmax(110px,1fr) minmax(150px,1.6fr);align-items:center;gap:6px 14px;padding:9px 14px}
+.cs-list .cs-row+.cs-row{border-top:1px solid var(--line)}
+.cs-row.attn{background:color-mix(in srgb,var(--stop) 7%,transparent)}
+.cs-name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-air,.cs-bud b{font:800 15px/1.2 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cs-air small,.cs-bud small{display:block;font:500 11.5px/1.2 var(--body);color:var(--muted)}
+.cs-bud{display:grid;gap:2px;min-width:0}.cs-bud .meter{height:5px}
+.cs-air.low,.cs-bud.low b{color:var(--stop)}
+@media(max-width:640px){.cs-row{grid-template-columns:1fr auto}.cs-bud{grid-column:1/-1}.cs-bud small{display:inline;margin-left:6px}.cs-bud b{display:inline}}
 .cc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px 18px;margin-top:4px}
 .cc-part{display:grid;gap:2px;min-width:0}
 .cc-part b{font:800 24px/1.1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -632,6 +650,16 @@ body:has(.agent-tabs) .toast{bottom:calc(100px + env(safe-area-inset-bottom,0px)
 .gate-card .btn{margin-left:auto;flex:none;min-height:44px}
 @media (max-width:420px){.gate-card{flex-wrap:wrap}.gate-card .btn{width:100%}}
 @media (prefers-reduced-motion:reduce){.signal-btn.busy .call-ico{animation:none}}
+@media(max-width:640px){
+  .sound-off{flex-wrap:nowrap;gap:10px;padding:8px 12px;margin-bottom:8px;font-size:14px}
+  .sound-off .art,.sound-off img,.sound-off svg{display:none}
+  .sound-off>span{flex:1;min-width:0}
+  .sound-off .btn{flex:none;white-space:nowrap}
+  .stats{gap:8px;margin-bottom:10px}
+  .stat-card{padding:9px 12px}
+  .stat-card b{font-size:21px}
+  .stat-card span{font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -1946,7 +1974,7 @@ async function viewQueue() {
       <div class="stat-card hot"><span>Waiting now</span><b id="qWaiting">–</b></div>
       <div class="stat-card"><span>Sent today</span><b id="qSent">–</b></div>
       <div id="qWallets"></div>
-      <div id="qBudgets" style="display:contents"></div>
+      <div id="qBudgets"></div>
     </div>
     <div class="qgrid">
       <section><h2 class="sec">Waiting</h2><div id="openList" class="stack"><div class="skel tall"></div><div class="skel tall"></div></div></section>
@@ -2040,25 +2068,33 @@ function walletLeft(centre) {
 }
 function paintBudgets(q) {
   const el = $('#qBudgets'); if (!el) return;
-  // One card per centre: airtime left and today's budget left, side by side.
-  el.innerHTML = Object.keys(q.budgets || {}).map(c => {
+  // Compact by design: with many centres this stays one slim bar until someone opens it, and
+  // anything needing attention is pulled up into the bar itself.
+  const rows = Object.keys(q.budgets || {}).map(c => {
     const b = q.budgets[c], w = b.wallet && b.wallet.on ? b.wallet : null;
-    const parts = [];
-    if (w) {
-      const low = w.balance < 5000;
-      parts.push(`<div class="cc-part"><small class="muted">Airtime left</small><b class="${low ? 'low' : ''}">${w.balance < 0 ? '−' : ''}${naira(Math.abs(w.balance))}</b>
-        <small class="muted">${w.balance < 0 ? 'Using central funds' : low ? (w.overdraft ? 'Low. Central funds cover next' : (isAdmin() ? 'Running low' : 'Low. Ask your admin')) : 'Centre\'s own money'}</small></div>`);
-    }
-    if (b.budget) {
-      const left = Math.max(0, b.budget - b.used), pct = Math.min(100, b.used / b.budget * 100);
-      parts.push(`<div class="cc-part"><small class="muted">Budget left today</small><b class="${pct >= 90 ? 'low' : ''}">${naira(left)}</b>
-        <div class="meter ${pct >= 90 ? 'hot' : ''}"><i style="width:${pct}%"></i></div><small class="muted">of ${naira(b.budget)}</small></div>`);
-    } else if (!isAdmin()) {
-      parts.push(`<div class="cc-part"><small class="muted">Budget left today</small><b style="font-size:17px">Not set</b><a class="small" href="#centre">Set it on the Centre page</a></div>`);
-    }
-    if (!parts.length) return '';
-    return `<div class="stat-card centre-card" style="grid-column:span ${parts.length > 1 ? 2 : 1}"><span>${esc(c)}</span><div class="cc-grid">${parts.join('')}</div></div>`;
-  }).join('');
+    const pct = b.budget ? Math.min(100, b.used / b.budget * 100) : 0;
+    const airLow = !!w && w.balance < 5000, budLow = !!b.budget && pct >= 90;
+    return { c, w, b, pct, airLow, budLow, left: b.budget ? Math.max(0, b.budget - b.used) : null, attn: airLow || budLow };
+  }).filter(r => r.w || r.b.budget || !isAdmin());
+  if (!rows.length) { el.innerHTML = ''; return; }
+  const air = r => r.w ? `<span class="cs-air ${r.airLow ? 'low' : ''}" title="${r.w.balance < 0 ? 'Using central funds' : 'Airtime left'}">${r.w.balance < 0 ? '−' : ''}${naira(Math.abs(r.w.balance))}<small>airtime</small></span>` : '<span class="cs-air muted">–</span>';
+  const bud = r => r.b.budget ? `<span class="cs-bud ${r.budLow ? 'low' : ''}"><span class="meter ${r.budLow ? 'hot' : ''}"><i style="width:${r.pct}%"></i></span><b>${naira(r.left)}</b><small>left of ${naira(r.b.budget)}</small></span>` : (isAdmin() ? '<span class="cs-bud muted">No budget</span>' : '<a class="small" href="#centre">Set a budget</a>');
+  const row = r => `<div class="cs-row ${r.attn ? 'attn' : ''}"><b class="cs-name">${esc(r.c)}</b>${air(r)}${bud(r)}</div>`;
+
+  if (rows.length === 1) { // one centre: a single slim line
+    el.innerHTML = `<div class="cs-one">${row(rows[0])}</div>`;
+    return;
+  }
+  rows.sort((x, y) => (y.attn - x.attn) || x.c.localeCompare(y.c));
+  const attn = rows.filter(r => r.attn), held = rows.reduce((t, r) => t + (r.w ? Math.max(0, r.w.balance) : 0), 0);
+  const open = store.get('ad_cstrip') === '1';
+  el.innerHTML = `<details class="cs-strip" ${open ? 'open' : ''}>
+    <summary><span class="cs-t"><b>${rows.length} centres</b><small>${naira(held)} airtime held${attn.length ? '' : ' · all fine'}</small></span>
+      <span class="cs-flags">${attn.slice(0, 3).map(r => `<span class="chip failed">${esc(r.c)}: ${r.airLow ? 'airtime low' : 'budget nearly used'}</span>`).join('')}${attn.length > 3 ? `<span class="chip failed">+${attn.length - 3} more</span>` : ''}</span>
+      <span class="cs-chev" aria-hidden="true"></span></summary>
+    <div class="cs-list">${rows.map(row).join('')}</div></details>`;
+  const d = el.querySelector('details');
+  d.addEventListener('toggle', () => store.set('ad_cstrip', d.open ? '1' : '0'));
 }
 function contactCard(r) {
   const late = mins(r.createdAt) >= Number(S.settings.reminderMinutes || 3);
