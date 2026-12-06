@@ -1156,7 +1156,7 @@ const Mock = (() => {
     'wallet.topup'(u, b) {
       if (!scope(u).includes(b.centre)) throw new Error('Pick a centre.');
       const amt = Math.round(Number(b.amount)); if (!isFinite(amt) || !amt) throw new Error('Enter the amount to add.');
-      const w = db.wallet[b.centre]; if (walBal(b.centre) + amt < 0) throw new Error('That would take ' + b.centre + ' below zero. Its balance is ' + naira(walBal(b.centre)) + '.');
+      const w = db.wallet[b.centre]; if (amt < 0 && walBal(b.centre) + amt < 0 && u.r !== 'superadmin') throw new Error('That would take ' + b.centre + ' below zero. Its balance is ' + naira(walBal(b.centre)) + '.');
       w.base += amt; w.on = true; w.topups.push({ at: new Date().toISOString(), amount: amt, by: u.n, note: String(b.note || '').slice(0, 100), after: walBal(b.centre) });
       return clone(centreView(b.centre));
     },
@@ -2073,11 +2073,11 @@ function paintBudgets(q) {
   const rows = Object.keys(q.budgets || {}).map(c => {
     const b = q.budgets[c], w = b.wallet && b.wallet.on ? b.wallet : null;
     const pct = b.budget ? Math.min(100, b.used / b.budget * 100) : 0;
-    const airLow = !!w && w.balance < 5000, budLow = !!b.budget && pct >= 90;
-    return { c, w, b, pct, airLow, budLow, left: b.budget ? Math.max(0, b.budget - b.used) : null, attn: airLow || budLow };
+    const owes = !!w && w.balance < 0, airLow = !!w && w.balance < 5000, budLow = !!b.budget && pct >= 90;
+    return { c, w, b, pct, owes, airLow, budLow, left: b.budget ? Math.max(0, b.budget - b.used) : null, attn: airLow || budLow };
   }).filter(r => r.w || r.b.budget || !isAdmin());
   if (!rows.length) { el.innerHTML = ''; return; }
-  const air = r => r.w ? `<span class="cs-air ${r.airLow ? 'low' : ''}" title="${r.w.balance < 0 ? 'Using central funds' : 'Airtime left'}">${r.w.balance < 0 ? '−' : ''}${naira(Math.abs(r.w.balance))}<small>airtime</small></span>` : '<span class="cs-air muted">–</span>';
+  const air = r => r.w ? `<span class="cs-air ${r.airLow ? 'low' : ''}" title="${r.owes ? 'Using central funds' : 'Airtime left'}">${r.owes ? '−' : ''}${naira(Math.abs(r.w.balance))}<small>${r.owes ? 'owes central funds' : 'airtime'}</small></span>` : '<span class="cs-air muted">–</span>';
   const bud = r => r.b.budget ? `<span class="cs-bud ${r.budLow ? 'low' : ''}"><span class="meter ${r.budLow ? 'hot' : ''}"><i style="width:${r.pct}%"></i></span><b>${naira(r.left)}</b><small>left of ${naira(r.b.budget)}</small></span>` : (isAdmin() ? '<span class="cs-bud muted">No budget</span>' : '<a class="small" href="#centre">Set a budget</a>');
   const row = r => `<div class="cs-row ${r.attn ? 'attn' : ''}"><b class="cs-name">${esc(r.c)}</b>${air(r)}${bud(r)}</div>`;
 
@@ -2085,12 +2085,12 @@ function paintBudgets(q) {
     el.innerHTML = `<div class="cs-one">${row(rows[0])}</div>`;
     return;
   }
-  rows.sort((x, y) => (y.attn - x.attn) || x.c.localeCompare(y.c));
-  const attn = rows.filter(r => r.attn), held = rows.reduce((t, r) => t + (r.w ? Math.max(0, r.w.balance) : 0), 0);
+  rows.sort((x, y) => (y.owes - x.owes) || (y.attn - x.attn) || x.c.localeCompare(y.c));
+  const attn = rows.filter(r => r.attn), held = rows.reduce((t, r) => t + (r.w ? Math.max(0, r.w.balance) : 0), 0), owed = rows.reduce((t, r) => t + (r.owes ? -r.w.balance : 0), 0);
   const open = store.get('ad_cstrip') === '1';
   el.innerHTML = `<details class="cs-strip" ${open ? 'open' : ''}>
-    <summary><span class="cs-t"><b>${rows.length} centres</b><small>${naira(held)} airtime held${attn.length ? '' : ' · all fine'}</small></span>
-      <span class="cs-flags">${attn.slice(0, 3).map(r => `<span class="chip failed">${esc(r.c)}: ${r.airLow ? 'airtime low' : 'budget nearly used'}</span>`).join('')}${attn.length > 3 ? `<span class="chip failed">+${attn.length - 3} more</span>` : ''}</span>
+    <summary><span class="cs-t"><b>${rows.length} centres</b><small>${naira(held)} airtime held${owed ? ' · owes ' + naira(owed) : ''}${attn.length ? '' : ' · all fine'}</small></span>
+      <span class="cs-flags">${attn.slice(0, 3).map(r => `<span class="chip failed">${esc(r.c)}: ${r.owes ? 'owes ' + naira(-r.w.balance) : r.airLow ? 'airtime low' : 'budget nearly used'}</span>`).join('')}${attn.length > 3 ? `<span class="chip failed">+${attn.length - 3} more</span>` : ''}</span>
       <span class="cs-chev" aria-hidden="true"></span></summary>
     <div class="cs-list">${rows.map(row).join('')}</div></details>`;
   const d = el.querySelector('details');
@@ -2507,7 +2507,7 @@ function drawCentre() {
       ${c.wallet.on ? `<div><div class="budget-left num ${c.wallet.balance < 5000 ? 'hot' : ''}">${c.wallet.balance < 0 ? '−' : ''}${naira(Math.abs(c.wallet.balance))}</div><p class="muted small">${c.wallet.balance < 0 ? 'Borrowed from central funds. The next top-up settles it first.' : 'This centre\'s own money. Every top-up comes out of it at full value.'}${c.wallet.overdraft ? ` When it runs out, central funds cover up to ${naira(c.wallet.overdraft)} more, and the next top-up pays that back first.` : ' Sending stops when it runs out.'} Other centres can't use it.</p></div>`
         : `<p class="muted">${isAdmin() ? 'Add money to give this centre its own balance. From then on it can only send what it has.' : 'Your admin hasn\'t given this centre its own balance yet.'}</p>`}
       ${isAdmin() ? `<form id="fWallet" class="row" style="align-items:flex-end">
-        <label class="f" style="flex:1 1 140px">Add money (₦)<small>Use a minus to correct a mistake.</small><input type="number" name="amount" step="500" required placeholder="e.g. 100000"></label>
+        <label class="f" style="flex:1 1 140px">Add money (₦)<small>${isOwner() ? 'Use a minus to take money off. You can take a centre below zero, so it owes central funds.' : 'Use a minus to correct a mistake.'}</small><input type="number" name="amount" step="500" required placeholder="e.g. 100000"></label>
         <label class="f" style="flex:1 1 140px">Note <small>Optional</small><input type="text" name="note" maxlength="100" placeholder="e.g. Transfer ref"></label>
         <button class="btn primary">Add money</button></form>
         <form id="fOver" class="row" style="align-items:flex-end">
