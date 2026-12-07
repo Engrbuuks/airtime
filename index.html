@@ -223,7 +223,8 @@ main{width:100%;max-width:1240px;margin:0 auto;padding:28px 28px 60px}
 .cs-row{display:grid;grid-template-columns:minmax(80px,1.1fr) minmax(110px,1fr) minmax(150px,1.6fr);align-items:center;gap:6px 14px;padding:9px 14px}
 .cs-list .cs-row+.cs-row{border-top:1px solid var(--line)}
 .cs-row.attn{background:color-mix(in srgb,var(--stop) 7%,transparent)}
-.cs-name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-name{font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cs-name .chip{font-size:11px;padding:1px 7px}
 .cs-air,.cs-bud b{font:800 15px/1.2 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
 .cs-air small,.cs-bud small{display:block;font:500 11.5px/1.2 var(--body);color:var(--muted)}
 .cs-bud{display:grid;gap:2px;min-width:0}.cs-bud .meter{height:5px}
@@ -665,6 +666,7 @@ body:has(.agent-tabs) .toast{bottom:calc(100px + env(safe-area-inset-bottom,0px)
 .out-card{display:grid;justify-items:center;text-align:center;gap:6px;padding:22px 18px;border-radius:var(--r-lg,20px);background:color-mix(in srgb,var(--stop) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--stop) 30%,transparent)}
 .out-card b{font:800 24px/1.2 var(--display)}.out-card p{margin:0;font-size:17px}
 .out-face{font-size:104px;line-height:1}
+.used-box{border:1px dashed var(--line);border-radius:var(--r-md);padding:10px 14px}.used-box summary{cursor:pointer}.used-box[open] summary{margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -1174,6 +1176,16 @@ const Mock = (() => {
       w.base += amt; w.on = true; w.topups.push({ at: new Date().toISOString(), amount: amt, by: u.n, note: String(b.note || '').slice(0, 100), after: walBal(b.centre) });
       return clone(centreView(b.centre));
     },
+    'wallet.used'(u, b) {
+      if (!scope(u).includes(b.centre)) throw new Error('Pick a centre.');
+      const since = /^\d{4}-\d{2}-\d{2}$/.test(String(b.since || '')) ? b.since : lagosDay(Date.now());
+      const tops = (db.wallet[b.centre] || { topups: [] }).topups;
+      const first = tops.length ? Math.min(...tops.map(t => new Date(t.at).getTime())) : Date.now();
+      const taken = tops.filter(t => t.amount < 0 && /^Used before it was counted/.test(t.note || '')).reduce((t, x) => t - x.amount, 0);
+      const hit = db.requests.filter(r => r.centre === b.centre && r.status === 'sent' && lagosDay(r.createdAt) >= since && new Date(r.completedAt || r.createdAt).getTime() < first);
+      const sent = hit.reduce((t, r) => t + r.amount, 0);
+      return { centre: b.centre, since, sent, count: hit.length, taken, left: Math.max(0, sent - taken), countedFrom: tops.length ? new Date(first).toISOString() : '' };
+    },
     'deposit.account'() { return { bank: db.settings.depositBank || '', number: db.settings.depositAccountNo || '', name: db.settings.depositAccountName || '' }; },
     'deposit.report'(u, b) {
       if (!scope(u).includes(b.centre)) throw new Error('Pick a centre.');
@@ -1227,7 +1239,7 @@ const Mock = (() => {
         return Object.assign(clone(r), { usedToday: st.used, cap: st.cap });
       });
       const done = mine.filter(r => !OPEN.includes(r.status) && lagosDay(r.createdAt) === today).slice(-40).reverse();
-      const budgets = {}; scope(u).forEach(c => { budgets[c] = { budget: Number(db.centres[c].dailyBudget) || 0, used: centreUsed(c), wallet: walView(c) }; });
+      const budgets = {}; scope(u).forEach(c => { const bud = Number(db.centres[c].dailyBudget) || 0, used = centreUsed(c); budgets[c] = { budget: bud, used, wallet: walView(c), block: centreOut(c) ? 'airtime' : (bud && used >= bud ? 'budget' : null) }; });
       const contactReqs = db.contactReqs.filter(r => r.status === 'pending' && inScope(u, r.centre));
       const deposits = ['admin', 'superadmin'].includes(u.r) ? db.deposits.filter(d => d.status === 'pending').length : 0;
       return clone({ open, done, sentToday: done.filter(r => r.status === 'sent').reduce((t, r) => t + r.amount, 0), budgets, contactReqs, deposits, serverTime: new Date().toISOString() });
@@ -2095,29 +2107,35 @@ function walletLeft(centre) {
 }
 function paintBudgets(q) {
   const el = $('#qBudgets'); if (!el) return;
-  // Compact by design: with many centres this stays one slim bar until someone opens it, and
-  // anything needing attention is pulled up into the bar itself.
+  // One bar for all centres. What matters is whether a centre can still send today, so a centre that
+  // can't is labelled as such instead of showing numbers that look like money it could use.
   const rows = Object.keys(q.budgets || {}).map(c => {
     const b = q.budgets[c], w = b.wallet && b.wallet.on ? b.wallet : null;
     const pct = b.budget ? Math.min(100, b.used / b.budget * 100) : 0;
-    const owes = !!w && w.balance < 0, airLow = !!w && w.balance < 5000, budLow = !!b.budget && pct >= 90;
-    return { c, w, b, pct, owes, airLow, budLow, left: b.budget ? Math.max(0, b.budget - b.used) : null, attn: airLow || budLow };
+    const blk = b.block || null, owes = !!w && w.balance < 0;
+    const airLow = !!w && !blk && w.balance < 5000, budLow = !!b.budget && !blk && pct >= 90;
+    return { c, w, b, pct, blk, owes, airLow, budLow, left: b.budget ? Math.max(0, b.budget - b.used) : null, attn: !!blk || airLow || budLow };
   }).filter(r => r.w || r.b.budget || !isAdmin());
   if (!rows.length) { el.innerHTML = ''; return; }
-  const air = r => r.w ? `<span class="cs-air ${r.airLow ? 'low' : ''}" title="${r.owes ? 'Using central funds' : 'Airtime left'}">${r.owes ? '−' : ''}${naira(Math.abs(r.w.balance))}<small>${r.owes ? 'owes central funds' : 'airtime'}</small></span>` : '<span class="cs-air muted">–</span>';
-  const bud = r => r.b.budget ? `<span class="cs-bud ${r.budLow ? 'low' : ''}"><span class="meter ${r.budLow ? 'hot' : ''}"><i style="width:${r.pct}%"></i></span><b>${naira(r.left)}</b><small>left of ${naira(r.b.budget)}</small></span>` : (isAdmin() ? '<span class="cs-bud muted">No budget</span>' : '<a class="small" href="#centre">Set a budget</a>');
-  const row = r => `<div class="cs-row ${r.attn ? 'attn' : ''}"><b class="cs-name">${esc(r.c)}</b>${air(r)}${bud(r)}</div>`;
+  const air = r => !r.w ? `<span class="cs-air muted">Not tracked<small>${isAdmin() ? 'balance not switched on' : 'no balance set'}</small></span>`
+    : `<span class="cs-air ${r.blk === 'airtime' || r.airLow || r.owes ? 'low' : ''}">${r.owes ? '−' : ''}${naira(Math.abs(r.w.balance))}<small>${r.blk === 'airtime' ? 'depleted' : r.owes ? 'owes central funds' : r.airLow ? 'running low' : 'airtime'}</small></span>`;
+  const bud = r => {
+    if (!r.b.budget) return isAdmin() ? '<span class="cs-bud muted">No budget</span>' : '<a class="small" href="#centre">Set a budget</a>';
+    if (r.blk === 'airtime') return `<span class="cs-bud muted"><b>Can't send</b><small>no airtime, ${naira(r.left)} of today's budget unused</small></span>`;
+    if (r.blk === 'budget') return `<span class="cs-bud low"><span class="meter hot"><i style="width:100%"></i></span><b>Finished</b><small>all ${naira(r.b.budget)} used today</small></span>`;
+    return `<span class="cs-bud ${r.budLow ? 'low' : ''}"><span class="meter ${r.budLow ? 'hot' : ''}"><i style="width:${r.pct}%"></i></span><b>${naira(r.left)}</b><small>left of ${naira(r.b.budget)}</small></span>`;
+  };
+  const row = r => `<div class="cs-row ${r.attn ? 'attn' : ''}"><b class="cs-name">${esc(r.c)}${r.blk ? '<span class="chip failed">Can\'t send</span>' : ''}</b>${air(r)}${bud(r)}</div>`;
 
-  if (rows.length === 1) { // one centre: a single slim line
-    el.innerHTML = `<div class="cs-one">${row(rows[0])}</div>`;
-    return;
-  }
-  rows.sort((x, y) => (y.owes - x.owes) || (y.attn - x.attn) || x.c.localeCompare(y.c));
-  const attn = rows.filter(r => r.attn), held = rows.reduce((t, r) => t + (r.w ? Math.max(0, r.w.balance) : 0), 0), owed = rows.reduce((t, r) => t + (r.owes ? -r.w.balance : 0), 0);
+  if (rows.length === 1) { el.innerHTML = `<div class="cs-one">${row(rows[0])}</div>`; return; }
+  rows.sort((x, y) => (!!y.blk - !!x.blk) || (y.owes - x.owes) || (y.attn - x.attn) || x.c.localeCompare(y.c));
+  const attn = rows.filter(r => r.attn), stuck = rows.filter(r => r.blk).length;
+  const held = rows.reduce((t, r) => t + (r.w ? Math.max(0, r.w.balance) : 0), 0), owed = rows.reduce((t, r) => t + (r.owes ? -r.w.balance : 0), 0);
+  const why = r => r.blk === 'airtime' ? 'airtime depleted' : r.blk === 'budget' ? 'budget finished' : r.owes ? 'owes ' + naira(-r.w.balance) : r.airLow ? 'airtime low' : 'budget nearly used';
   const open = store.get('ad_cstrip') === '1';
   el.innerHTML = `<details class="cs-strip" ${open ? 'open' : ''}>
-    <summary><span class="cs-t"><b>${rows.length} centres</b><small>${naira(held)} airtime held${owed ? ' · owes ' + naira(owed) : ''}${attn.length ? '' : ' · all fine'}</small></span>
-      <span class="cs-flags">${attn.slice(0, 3).map(r => `<span class="chip failed">${esc(r.c)}: ${r.owes ? 'owes ' + naira(-r.w.balance) : r.airLow ? 'airtime low' : 'budget nearly used'}</span>`).join('')}${attn.length > 3 ? `<span class="chip failed">+${attn.length - 3} more</span>` : ''}</span>
+    <summary><span class="cs-t"><b>${rows.length} centres${stuck ? ` · ${stuck} can't send` : ''}</b><small>${naira(held)} airtime held${owed ? ' · owes ' + naira(owed) : ''}${attn.length ? '' : ' · all fine'}</small></span>
+      <span class="cs-flags">${attn.slice(0, 3).map(r => `<span class="chip failed">${esc(r.c)}: ${why(r)}</span>`).join('')}${attn.length > 3 ? `<span class="chip failed">+${attn.length - 3} more</span>` : ''}</span>
       <span class="cs-chev" aria-hidden="true"></span></summary>
     <div class="cs-list">${rows.map(row).join('')}</div></details>`;
   const d = el.querySelector('details');
@@ -2546,6 +2564,12 @@ function drawCentre() {
         <label class="f" style="flex:1 1 140px">Add money (₦)<small>${isOwner() ? 'Use a minus to take money off. You can take a centre below zero, so it owes central funds.' : 'Use a minus to correct a mistake.'}</small><input type="number" name="amount" step="500" required placeholder="e.g. 100000"></label>
         <label class="f" style="flex:1 1 140px">Note <small>Optional</small><input type="text" name="note" maxlength="100" placeholder="e.g. Transfer ref"></label>
         <button class="btn primary">Add money</button></form>
+        ${!c.wallet.on ? '<p class="small" style="color:var(--stop)"><b>This centre\'s balance is not being counted yet.</b> What it already sent has not been taken off. After adding its money, use <b>Take off what it already used</b> below.</p>' : ''}
+        <details class="used-box"><summary><b>Take off what it already used</b></summary>
+          <p class="small muted">If this centre sent airtime before its balance was counted (for example from central funds before you added its money), that was never taken off. Pick the day it started, check the amount, then take it off. The rest stays as its balance.</p>
+          <div class="row" style="align-items:flex-end"><label class="f" style="flex:1 1 150px">Sending since<input type="date" id="usedSince" max="${new Date().toISOString().slice(0, 10)}" value="${new Date().toISOString().slice(0, 10)}"></label>
+            <button type="button" class="btn" id="usedCheck">Check</button></div>
+          <div id="usedOut" class="small"></div></details>
         <form id="fOver" class="row" style="align-items:flex-end">
           <label class="f" style="flex:1 1 200px">Central funds allowance (₦)<small>How much this centre may use from central funds when its own balance runs out. 0 stops it at zero.</small><input type="number" name="overdraft" min="0" step="1000" value="${c.wallet.overdraft || 0}"></label>
           <button class="btn">Save</button></form>
@@ -2698,6 +2722,15 @@ function drawCentre() {
     XLSX.writeFile(wb, arName(r, 'xlsx'));
   });
 
+  const uc = $('#usedCheck'); if (uc) uc.onclick = () => act(uc, async () => {
+    const r = await api('wallet.used', { centre: c.name, since: $('#usedSince').value });
+    const out = $('#usedOut');
+    out.innerHTML = r.sent ? `<p>Sent before it was counted, since ${esc(r.since)}: <b>${naira(r.sent)}</b> (${r.count} requests)${r.taken ? `. Already taken off: ${naira(r.taken)}.` : '.'}</p>${r.left ? `<button type="button" class="btn primary" id="usedGo">Take off ${naira(r.left)}</button>` : '<p class="muted">Nothing more to take off.</p>'}` : '<p class="muted">Nothing was sent before this centre\'s balance started counting.</p>';
+    const go = $('#usedGo'); if (go) go.onclick = () => act(go, async () => {
+      await api('wallet.topup', { centre: c.name, amount: -r.left, note: 'Used before it was counted (since ' + r.since + ')' });
+      toast(naira(r.left) + ' taken off'); S.centres = await api('centres.get'); drawCentre();
+    });
+  });
   const fw = $('#fWallet'); if (fw) fw.onsubmit = e => { e.preventDefault(); act(fw.querySelector('.btn'), async () => {
     const r = await api('wallet.topup', { centre: S.ctr, amount: Number(fw.amount.value), note: fw.note.value });
     S.centres = S.centres.map(x => x.name === r.name ? r : x); toast('Money added'); drawCentre(); }); };
