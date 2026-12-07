@@ -662,6 +662,9 @@ body:has(.agent-tabs) .toast{bottom:calc(100px + env(safe-area-inset-bottom,0px)
 }
 .acct-box{display:grid;gap:4px;padding:12px 14px;border-radius:var(--r-md);background:color-mix(in srgb,var(--charge) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--charge) 35%,transparent)}
 .acct-no{display:flex;align-items:center;justify-content:space-between;gap:10px}.acct-no b{font:800 24px/1.1 var(--display);letter-spacing:2px;font-variant-numeric:tabular-nums}
+.out-card{display:grid;justify-items:center;text-align:center;gap:6px;padding:22px 18px;border-radius:var(--r-lg,20px);background:color-mix(in srgb,var(--stop) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--stop) 30%,transparent)}
+.out-card b{font:800 24px/1.2 var(--display)}.out-card p{margin:0;font-size:17px}
+.out-face{font-size:104px;line-height:1}
 </style>
 </head>
 <body>
@@ -915,8 +918,8 @@ const Mock = (() => {
   db.staff = [
     { id: 'S0001', name: 'Owner', loginId: 'admin', role: 'superadmin', centre: 'All', telegramChatId: '', active: true, pin: '1234' },
     { id: 'S0004', name: 'Office admin', loginId: 'office', role: 'admin', centre: 'All', telegramChatId: '', active: true, pin: '1234' },
-    { id: 'S0002', name: 'Ada (Imo coordinator)', loginId: 'coord-imo', role: 'coordinator', centre: 'Imo', telegramChatId: '1111', active: true, pin: '1234' },
-    { id: 'S0003', name: 'Femi (Umuahia coordinator)', loginId: 'coord-umuahia', role: 'coordinator', centre: 'Umuahia', telegramChatId: '2222', active: true, pin: '1234' }
+    { id: 'S0002', name: 'Ada Okafor', title: 'Mrs', loginId: 'coord-imo', role: 'coordinator', centre: 'Imo', telegramChatId: '1111', active: true, pin: '1234' },
+    { id: 'S0003', name: 'Femi Eze', title: 'Mr', loginId: 'coord-umuahia', role: 'coordinator', centre: 'Umuahia', telegramChatId: '2222', active: true, pin: '1234' }
   ];
 
   // 30 days of history
@@ -985,6 +988,9 @@ const Mock = (() => {
   };
   const centreUsed = c => { const t = lagosDay(Date.now()); return db.requests.filter(r => r.centre === c && lagosDay(r.createdAt) === t && ['pending', 'processing', 'ussd', 'sent'].includes(r.status)).reduce((s, r) => s + r.amount, 0); };
   const walBal = c => { const w = db.wallet[c]; if (!w) return 0; return w.base - db.requests.filter(r => r.centre === c && ['processing', 'ussd', 'sent'].includes(r.status) && (r.handledAt || r.createdAt) >= w.since).reduce((t, r) => t + r.amount, 0); };
+  const centreOut = c => { const w = db.wallet[c]; return !!(w && w.on && walBal(c) + (w.overdraft || 0) < 500); };
+  const coordNames = c => db.staff.filter(s => s.active && s.role === 'coordinator' && s.centre === c).slice(0, 2).map(s => (s.title ? s.title + ' ' : '') + s.name).join(' or ');
+  const outMsg = c => 'Airtime has run out for your centre. Please reach ' + (coordNames(c) ? 'your coordinator, ' + coordNames(c) : 'your coordinator') + '.';
   const depView = d => ({ id: d.id, at: d.createdAt, centre: d.centre, amount: d.amount, by: d.by, note: d.note || '', status: d.status, handledBy: d.handledBy || '', handledAt: d.handledAt || '', reason: d.reason || '', approvedAmount: d.approvedAmount === undefined ? '' : d.approvedAmount, dup: false, mime: d.mime });
   const walView = c => { const w = db.wallet[c] || { on: false, topups: [] }; return { on: !!w.on, balance: walBal(c), overdraft: w.overdraft || 0, topups: clone(w.topups.slice().reverse().slice(0, 12)) }; };
   const capCheck = (r, amount) => {
@@ -1088,6 +1094,7 @@ const Mock = (() => {
     'agent.request'(u, b) {
       const st = agentState(u.u);
       if (st.mine.find(r => OPEN.includes(r.status))) throw new Error('You already have a request in progress.');
+      if (centreOut(st.a.centre)) throw new Error(outMsg(st.a.centre));
       if (st.cap && st.used >= st.cap) throw new Error('You\'ve used your ' + naira(st.cap) + ' daily limit. Speak to your coordinator.');
       if ((db.centres[st.a.centre] || {}).clockOn && !clockedIn(u.u)) throw new Error('Clock in at the office first, then request airtime.');
       const r = addLive(st.a, 0); r.note = String(b.note || '');
@@ -1106,7 +1113,7 @@ const Mock = (() => {
     'agent.mine'(u) {
       const st = agentState(u.u);
       const list = st.mine.slice(-10).reverse();
-      return clone(Object.assign({ requests: list, usedToday: st.used, cap: st.cap, open: list.find(r => OPEN.includes(r.status)) || null }, mineInfo(u)));
+      return clone(Object.assign({ out: centreOut(st.a.centre) ? { who: coordNames(st.a.centre) } : null, requests: list, usedToday: st.used, cap: st.cap, open: list.find(r => OPEN.includes(r.status)) || null }, mineInfo(u)));
     },
     'agent.clock'(u, b) {
       const a = db.agents.find(x => x.id === u.u), cc = db.centres[a.centre];
@@ -1550,6 +1557,7 @@ function agentAirtime() {
           <h1>Out of airtime?</h1>
           <span class="line-chip" id="lineChip"></span>
         </div>
+        <div id="outCard" class="out-card hidden" role="alert"></div>
         ${bigBtn('getBtn', 'airtime', 'Request airtime')}
         <p class="hint muted small" id="getHint">Your coordinator is alerted at once and sends it to your line.</p>
         <details class="note-box"><summary>Add a note for your coordinator</summary>
@@ -1690,8 +1698,14 @@ function paintAirtime(d) {
       <button class="btn go" id="gateClock"><b>Clock in</b></button></div>` : '';
     const gc = $('#gateClock'); if (gc) gc.onclick = () => doClock(gc, false);
   }
+  const oc = $('#outCard'), out = !!d.out && !d.open;
+  if (oc) {
+    oc.classList.toggle('hidden', !out);
+    oc.innerHTML = out ? `<div class="out-face float" aria-hidden="true">😭</div><b>Airtime has run out</b><p>Please reach your coordinator${d.out.who ? ', <b>' + esc(d.out.who) + '</b>' : ''}.</p>` : '';
+    ['#getBtn', '#getHint', '.note-box'].forEach(sel => { const el = $(sel); if (el) el.classList.toggle('hidden', out); });
+  }
   const gb = $('#getBtn');
-  if (gb) { gb.disabled = gate; $('#getHint').textContent = gate ? 'Clock in first to unlock airtime requests.' : 'Your coordinator is alerted at once and sends it to your line.'; }
+  if (gb && !out) { gb.disabled = gate; $('#getHint').textContent = gate ? 'Clock in first to unlock airtime requests.' : 'Your coordinator is alerted at once and sends it to your line.'; }
   const box = $('#agentStatus');
   const last = d.requests[0];
   const r = d.open || (last && mins(last.completedAt || last.createdAt) < 10 ? last : null);
@@ -2987,6 +3001,7 @@ function staffForm(s) {
     <form class="stack" id="stForm" style="margin-top:16px">
       <div class="grid2">
         <label class="f">Name<input type="text" name="name" value="${esc(s.name)}" required></label>
+        <label class="f">Title <small>Agents see it, for example "Mr Ada"</small><select name="title">${['', 'Mr', 'Ms', 'Mrs'].map(t => `<option value="${t}" ${(s.title || '') === t ? 'selected' : ''}>${t || 'None'}</option>`).join('')}</select></label>
         <label class="f">Login ID<input type="text" name="loginId" value="${esc(s.loginId)}" required placeholder="e.g. ada.imo"></label>
         <label class="f">Role<select name="role"><option value="coordinator" ${s.role === 'coordinator' ? 'selected' : ''}>Coordinator</option><option value="admin" ${s.role === 'admin' ? 'selected' : ''}>Admin</option>${isOwner() ? `<option value="superadmin" ${s.role === 'superadmin' ? 'selected' : ''}>Super admin</option>` : ''}</select></label>
         <label class="f">Centre<select name="centre">${centreOptions(s.centre, true)}</select></label>
@@ -3003,7 +3018,7 @@ function staffForm(s) {
   f.onsubmit = e => { e.preventDefault(); act(f.querySelector('.btn.primary'), async () => {
     const emailLogin = !!(f.emailLogin && f.emailLogin.checked);
     if (emailLogin && !f.email.value.trim()) throw new Error('Add their email address first.');
-    const r = await api('staff.save', { staff: { id: s.id, name: f.name.value, loginId: f.loginId.value, role: f.role.value, centre: f.centre.value, email: f.email.value, telegramChatId: f.telegramChatId.value, active: f.active.checked, pin: f.pin.value, emailLogin } });
+    const r = await api('staff.save', { staff: { id: s.id, name: f.name.value, title: f.title.value, loginId: f.loginId.value, role: f.role.value, centre: f.centre.value, email: f.email.value, telegramChatId: f.telegramChatId.value, active: f.active.checked, pin: f.pin.value, emailLogin } });
     const mail = r.emailed ? `<p class="status-card done" style="padding:12px 14px;margin-top:14px">${icon('check')} Login details and instructions emailed to <b>${esc(r.emailed)}</b>.</p>`
       : r.emailError ? `<p class="status-card bad" style="padding:12px 14px;margin-top:14px">The email couldn't be sent: ${esc(r.emailError)}. Share the PIN with them yourself.</p>` : '';
     if (r.pin) modal(`<h2>PIN for ${esc(f.name.value)}</h2><p class="muted" style="margin:6px 0 16px">They log in with “${esc(f.loginId.value.toLowerCase())}” and this PIN.</p><div class="pinbox">${esc(r.pin)}</div>${mail}
