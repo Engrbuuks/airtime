@@ -1179,13 +1179,14 @@ const Mock = (() => {
     'wallet.used'(u, b) {
       if (!scope(u).includes(b.centre)) throw new Error('Pick a centre.');
       const since = /^\d{4}-\d{2}-\d{2}$/.test(String(b.since || '')) ? b.since : lagosDay(Date.now());
-      const tops = (db.wallet[b.centre] || { topups: [] }).topups;
-      const first = tops.length ? Math.min(...tops.map(t => new Date(t.at).getTime())) : Date.now();
-      const taken = tops.filter(t => t.amount < 0 && /^Used before it was counted/.test(t.note || '')).reduce((t, x) => t - x.amount, 0);
-      const hit = db.requests.filter(r => r.centre === b.centre && r.status === 'sent' && lagosDay(r.createdAt) >= since && new Date(r.completedAt || r.createdAt).getTime() < first);
+      const w = db.wallet[b.centre] || { topups: [] };
+      const credits = w.base || 0;
+      const hit = db.requests.filter(r => r.centre === b.centre && ['processing', 'ussd', 'sent'].includes(r.status) && lagosDay(r.createdAt) >= since);
       const sent = hit.reduce((t, r) => t + r.amount, 0);
-      return { centre: b.centre, since, sent, count: hit.length, taken, left: Math.max(0, sent - taken), countedFrom: tops.length ? new Date(first).toISOString() : '' };
+      return { centre: b.centre, since, credits, sent, count: hit.length, balance: credits - sent, current: walBal(b.centre), currentFrom: since };
     },
+    'wallet.track'(u, b) { if (!scope(u).includes(b.centre)) throw new Error('Pick a centre.'); return clone(centreView(b.centre)); },
+    'wallet.audit'() { return { fixed: [] }; },
     'deposit.account'() { return { bank: db.settings.depositBank || '', number: db.settings.depositAccountNo || '', name: db.settings.depositAccountName || '' }; },
     'deposit.report'(u, b) {
       if (!scope(u).includes(b.centre)) throw new Error('Pick a centre.');
@@ -2564,10 +2565,10 @@ function drawCentre() {
         <label class="f" style="flex:1 1 140px">Add money (₦)<small>${isOwner() ? 'Use a minus to take money off. You can take a centre below zero, so it owes central funds.' : 'Use a minus to correct a mistake.'}</small><input type="number" name="amount" step="500" required placeholder="e.g. 100000"></label>
         <label class="f" style="flex:1 1 140px">Note <small>Optional</small><input type="text" name="note" maxlength="100" placeholder="e.g. Transfer ref"></label>
         <button class="btn primary">Add money</button></form>
-        ${!c.wallet.on ? '<p class="small" style="color:var(--stop)"><b>This centre\'s balance is not being counted yet.</b> What it already sent has not been taken off. After adding its money, use <b>Take off what it already used</b> below.</p>' : ''}
-        <details class="used-box"><summary><b>Take off what it already used</b></summary>
-          <p class="small muted">If this centre sent airtime before its balance was counted (for example from central funds before you added its money), that was never taken off. Pick the day it started, check the amount, then take it off. The rest stays as its balance.</p>
-          <div class="row" style="align-items:flex-end"><label class="f" style="flex:1 1 150px">Sending since<input type="date" id="usedSince" max="${new Date().toISOString().slice(0, 10)}" value="${new Date().toISOString().slice(0, 10)}"></label>
+        ${!c.wallet.on ? '<p class="small" style="color:var(--stop)"><b>This centre\'s balance is not being counted yet.</b> Add its money and the balance will be counted from then. If it was already sending, open <b>Balance doesn\'t look right?</b> below.</p>' : ''}
+        <details class="used-box"><summary><b>Balance doesn't look right?</b></summary>
+          <p class="small muted">The balance is worked out from the records: every amount added, minus everything sent since counting started. It is checked again by itself every few minutes. If this centre was already sending before you added its money (for example from central funds), pick the day it started and use that day.</p>
+          <div class="row" style="align-items:flex-end"><label class="f" style="flex:1 1 150px">Counting from<input type="date" id="usedSince" max="${new Date().toISOString().slice(0, 10)}"></label>
             <button type="button" class="btn" id="usedCheck">Check</button></div>
           <div id="usedOut" class="small"></div></details>
         <form id="fOver" class="row" style="align-items:flex-end">
@@ -2576,7 +2577,7 @@ function drawCentre() {
         ${c.wallet.on || c.wallet.topups.length ? `<label class="check"><input type="checkbox" id="walOn" ${c.wallet.on ? 'checked' : ''}> Centre can only send what is in its balance</label>` : ''}
         <p class="small muted">Across all centres: ${naira(S.centres.reduce((t, x) => t + (x.wallet.on ? Math.max(0, x.wallet.balance) : 0), 0))} held${S.centres.some(x => x.wallet.on && x.wallet.balance < 0) ? ', and ' + naira(S.centres.reduce((t, x) => t + (x.wallet.on && x.wallet.balance < 0 ? -x.wallet.balance : 0), 0)) + ' borrowed from central funds' : ''}. Keep your Flutterwave balance at or above what centres hold.</p>` : ''}
       ${!isAdmin() && c.wallet.on && c.wallet.overdraft ? `<p class="small muted">Central funds allowance: ${naira(c.wallet.overdraft)}.</p>` : ''}
-      ${c.wallet.topups.length ? `<div class="list">${c.wallet.topups.map(t => `<div class="it"><span><b>${t.amount > 0 ? '+' : '−'}${naira(Math.abs(t.amount))}</b><small class="muted">${esc(t.by)}${t.note ? ' · ' + esc(t.note) : ''}</small></span><span class="r"><small class="muted">${new Date(t.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></span></div>`).join('')}</div>` : ''}
+      ${c.wallet.topups.length ? `<div class="list">${c.wallet.topups.map(t => `<div class="it"><span><b>${t.amount === 0 ? 'Corrected' : (t.amount > 0 ? '+' : '−') + naira(Math.abs(t.amount))}</b><small class="muted">${esc(t.by)}${t.note ? ' · ' + esc(t.note) : ''}</small></span><span class="r"><small class="muted">${new Date(t.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></span></div>`).join('')}</div>` : ''}
     </section>
 
     <section class="panel stack" id="depPanel">
@@ -2724,11 +2725,13 @@ function drawCentre() {
 
   const uc = $('#usedCheck'); if (uc) uc.onclick = () => act(uc, async () => {
     const r = await api('wallet.used', { centre: c.name, since: $('#usedSince').value });
-    const out = $('#usedOut');
-    out.innerHTML = r.sent ? `<p>Sent before it was counted, since ${esc(r.since)}: <b>${naira(r.sent)}</b> (${r.count} requests)${r.taken ? `. Already taken off: ${naira(r.taken)}.` : '.'}</p>${r.left ? `<button type="button" class="btn primary" id="usedGo">Take off ${naira(r.left)}</button>` : '<p class="muted">Nothing more to take off.</p>'}` : '<p class="muted">Nothing was sent before this centre\'s balance started counting.</p>';
+    if (!$('#usedSince').value) $('#usedSince').value = r.since;
+    const out = $('#usedOut'), same = r.balance === r.current;
+    out.innerHTML = `<p>From <b>${esc(r.since)}</b>: added <b>${naira(r.credits)}</b>, sent <b>${naira(r.sent)}</b> (${r.count} requests).<br>Balance by the records: <b>${naira(r.balance)}</b>. Shown now: ${naira(r.current)}.</p>` +
+      (same ? '<p class="muted">They match.</p>' : '<button type="button" class="btn primary" id="usedGo">Use this: ' + naira(r.balance) + '</button>');
     const go = $('#usedGo'); if (go) go.onclick = () => act(go, async () => {
-      await api('wallet.topup', { centre: c.name, amount: -r.left, note: 'Used before it was counted (since ' + r.since + ')' });
-      toast(naira(r.left) + ' taken off'); S.centres = await api('centres.get'); drawCentre();
+      await api('wallet.track', { centre: c.name, since: r.since });
+      toast('Balance is now ' + naira(r.balance)); S.centres = await api('centres.get'); drawCentre();
     });
   });
   const fw = $('#fWallet'); if (fw) fw.onsubmit = e => { e.preventDefault(); act(fw.querySelector('.btn'), async () => {
