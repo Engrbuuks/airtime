@@ -667,6 +667,7 @@ body:has(.agent-tabs) .toast{bottom:calc(100px + env(safe-area-inset-bottom,0px)
 .out-card b{font:800 24px/1.2 var(--display)}.out-card p{margin:0;font-size:17px}
 .out-face{font-size:104px;line-height:1}
 .used-box{border:1px dashed var(--line);border-radius:var(--r-md);padding:10px 14px}.used-box summary{cursor:pointer}.used-box[open] summary{margin-bottom:6px}
+.mini{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}.mini th{text-align:left;color:var(--muted);font-weight:600}.mini td,.mini th{padding:3px 6px;border-bottom:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -1183,7 +1184,8 @@ const Mock = (() => {
       const credits = w.base || 0;
       const hit = db.requests.filter(r => r.centre === b.centre && ['processing', 'ussd', 'sent'].includes(r.status) && lagosDay(r.createdAt) >= since);
       const sent = hit.reduce((t, r) => t + r.amount, 0);
-      return { centre: b.centre, since, credits, sent, count: hit.length, balance: credits - sent, current: walBal(b.centre), currentFrom: since };
+      const dm = {}; hit.forEach(r => { const k = lagosDay(r.createdAt); dm[k] = dm[k] || { day: k, added: 0, sent: 0 }; dm[k].sent += r.amount; });
+      return { centre: b.centre, since, credits, sent, count: hit.length, balance: credits - sent, current: walBal(b.centre), currentFrom: since, days: Object.values(dm).sort((x, y) => x.day < y.day ? -1 : 1) };
     },
     'wallet.track'(u, b) { if (!scope(u).includes(b.centre)) throw new Error('Pick a centre.'); return clone(centreView(b.centre)); },
     'wallet.audit'() { return { fixed: [] }; },
@@ -2728,6 +2730,7 @@ function drawCentre() {
     if (!$('#usedSince').value) $('#usedSince').value = r.since;
     const out = $('#usedOut'), same = r.balance === r.current;
     out.innerHTML = `<p>From <b>${esc(r.since)}</b>: added <b>${naira(r.credits)}</b>, sent <b>${naira(r.sent)}</b> (${r.count} requests).<br>Balance by the records: <b>${naira(r.balance)}</b>. Shown now: ${naira(r.current)}.</p>` +
+      `<table class="mini"><tr><th>Day</th><th>Added</th><th>Sent</th></tr>${(r.days || []).map(d => `<tr><td>${esc(d.day)}</td><td>${d.added ? naira(d.added) : ''}</td><td>${d.sent ? naira(d.sent) : ''}</td></tr>`).join('')}</table>` +
       (same ? '<p class="muted">They match.</p>' : '<button type="button" class="btn primary" id="usedGo">Use this: ' + naira(r.balance) + '</button>');
     const go = $('#usedGo'); if (go) go.onclick = () => act(go, async () => {
       await api('wallet.track', { centre: c.name, since: r.since });
