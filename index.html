@@ -990,7 +990,13 @@ const Mock = (() => {
   const walBal = c => { const w = db.wallet[c]; if (!w) return 0; return w.base - db.requests.filter(r => r.centre === c && ['processing', 'ussd', 'sent'].includes(r.status) && (r.handledAt || r.createdAt) >= w.since).reduce((t, r) => t + r.amount, 0); };
   const centreOut = c => { const w = db.wallet[c]; return !!(w && w.on && walBal(c) + (w.overdraft || 0) < 500); };
   const coordNames = c => db.staff.filter(s => s.active && s.role === 'coordinator' && s.centre === c).slice(0, 2).map(s => (s.title ? s.title + ' ' : '') + s.name).join(' or ');
-  const outMsg = c => 'Airtime has run out for your centre. Please reach ' + (coordNames(c) ? 'your coordinator, ' + coordNames(c) : 'your coordinator') + '.';
+  const blockFor = st => {
+    const c = st.a.centre, who = coordNames(c), ask = who ? 'your coordinator, ' + who : 'your coordinator', cfg = db.centres[c] || {};
+    if (centreOut(c)) return { kind: 'airtime', who, msg: 'Airtime has run out for your centre. Please reach ' + ask + '.' };
+    if (cfg.dailyBudget && centreUsed(c) >= cfg.dailyBudget) return { kind: 'budget', who, msg: 'Your centre\'s airtime budget for today is finished. Please reach ' + ask + '.' };
+    if (st.cap && st.used >= st.cap) return { kind: 'limit', who, limit: st.cap, msg: 'You\'ve used your ' + naira(st.cap) + ' daily limit. It starts again tomorrow. For more, please reach ' + ask + '.' };
+    return null;
+  };
   const depView = d => ({ id: d.id, at: d.createdAt, centre: d.centre, amount: d.amount, by: d.by, note: d.note || '', status: d.status, handledBy: d.handledBy || '', handledAt: d.handledAt || '', reason: d.reason || '', approvedAmount: d.approvedAmount === undefined ? '' : d.approvedAmount, dup: false, mime: d.mime });
   const walView = c => { const w = db.wallet[c] || { on: false, topups: [] }; return { on: !!w.on, balance: walBal(c), overdraft: w.overdraft || 0, topups: clone(w.topups.slice().reverse().slice(0, 12)) }; };
   const capCheck = (r, amount) => {
@@ -1094,8 +1100,7 @@ const Mock = (() => {
     'agent.request'(u, b) {
       const st = agentState(u.u);
       if (st.mine.find(r => OPEN.includes(r.status))) throw new Error('You already have a request in progress.');
-      if (centreOut(st.a.centre)) throw new Error(outMsg(st.a.centre));
-      if (st.cap && st.used >= st.cap) throw new Error('You\'ve used your ' + naira(st.cap) + ' daily limit. Speak to your coordinator.');
+      { const blk = blockFor(st); if (blk) throw new Error(blk.msg); }
       if ((db.centres[st.a.centre] || {}).clockOn && !clockedIn(u.u)) throw new Error('Clock in at the office first, then request airtime.');
       const r = addLive(st.a, 0); r.note = String(b.note || '');
       const auto = Number(db.settings.autoSendAmount), ccA = db.centres[st.a.centre] || {};
@@ -1113,7 +1118,7 @@ const Mock = (() => {
     'agent.mine'(u) {
       const st = agentState(u.u);
       const list = st.mine.slice(-10).reverse();
-      return clone(Object.assign({ out: centreOut(st.a.centre) ? { who: coordNames(st.a.centre) } : null, requests: list, usedToday: st.used, cap: st.cap, open: list.find(r => OPEN.includes(r.status)) || null }, mineInfo(u)));
+      return clone(Object.assign({ block: blockFor(st), requests: list, usedToday: st.used, cap: st.cap, open: list.find(r => OPEN.includes(r.status)) || null }, mineInfo(u)));
     },
     'agent.clock'(u, b) {
       const a = db.agents.find(x => x.id === u.u), cc = db.centres[a.centre];
@@ -1554,7 +1559,7 @@ function agentAirtime() {
       <section id="agentHome">
         <div class="hello">
           <p class="muted">Hi ${first}</p>
-          <h1>Out of airtime?</h1>
+          <h1 id="agentH1">Out of airtime?</h1>
           <span class="line-chip" id="lineChip"></span>
         </div>
         <div id="outCard" class="out-card hidden" role="alert"></div>
@@ -1698,11 +1703,16 @@ function paintAirtime(d) {
       <button class="btn go" id="gateClock"><b>Clock in</b></button></div>` : '';
     const gc = $('#gateClock'); if (gc) gc.onclick = () => doClock(gc, false);
   }
-  const oc = $('#outCard'), out = !!d.out && !d.open;
+  const oc = $('#outCard'), blk = d.block, out = !!blk && !d.open;
   if (oc) {
     oc.classList.toggle('hidden', !out);
-    oc.innerHTML = out ? `<div class="out-face float" aria-hidden="true">😭</div><b>Airtime has run out</b><p>Please reach your coordinator${d.out.who ? ', <b>' + esc(d.out.who) + '</b>' : ''}.</p>` : '';
-    ['#getBtn', '#getHint', '.note-box'].forEach(sel => { const el = $(sel); if (el) el.classList.toggle('hidden', out); });
+    const ask = blk && blk.who ? `, <b>${esc(blk.who)}</b>` : '';
+    const T = { airtime: ['😭', 'Airtime has run out', `Please reach your coordinator${ask}.`],
+      budget: ['😭', 'Today\'s airtime budget is finished', `Please reach your coordinator${ask}.`],
+      limit: ['😢', 'You\'ve used your daily limit', `${naira(blk && blk.limit || 0)} for today. It starts again tomorrow. For more, please reach your coordinator${ask}.`] };
+    const t = blk && T[blk.kind];
+    oc.innerHTML = out && t ? `<div class="out-face float" aria-hidden="true">${t[0]}</div><b>${t[1]}</b><p>${t[2]}</p>` : '';
+    ['#getBtn', '#getHint', '.note-box', '#agentH1'].forEach(sel => { const el = $(sel); if (el) el.classList.toggle('hidden', out); });
   }
   const gb = $('#getBtn');
   if (gb && !out) { gb.disabled = gate; $('#getHint').textContent = gate ? 'Clock in first to unlock airtime requests.' : 'Your coordinator is alerted at once and sends it to your line.'; }
