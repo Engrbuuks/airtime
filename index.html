@@ -1646,14 +1646,41 @@ function agentClockView() {
     <div id="clkBreak"></div>`;
 }
 
-function getLocation(required) {
+/**
+ * Finds the phone. Indoors a strict GPS fix often never arrives, so this asks for a quick
+ * Wi-Fi/mobile-network position at the same time as a GPS one, keeps the most precise result
+ * it sees, and stops early once it is precise enough.
+ */
+function locate(maxWait = 22000) {
   return new Promise((res, rej) => {
-    if (!navigator.geolocation) return required && !DEMO ? rej(new Error('This phone can\'t share its location. Try Chrome or Safari.')) : res(null);
-    navigator.geolocation.getCurrentPosition(p => res(p.coords), err => {
-      if (DEMO || !required) return res(null);
-      rej(new Error(err.code === 1 ? 'Allow location for this app in your browser settings, then try again.' : 'Couldn\'t get your location. Turn on GPS/location and try again.'));
-    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+    const g = navigator.geolocation;
+    if (!g) return rej({ code: 0 });
+    let best = null, lastErr = null, done = false, wid = null, timer = null, grace = null, pending = 2;
+    const finish = () => {
+      if (done) return; done = true; clearTimeout(timer); clearTimeout(grace);
+      if (wid !== null) g.clearWatch(wid);
+      best ? res(best) : rej(lastErr || { code: 3 });
+    };
+    const take = p => { if (!best || p.coords.accuracy < best.accuracy) best = p.coords; if (best.accuracy <= 40) finish(); else if (!grace) grace = setTimeout(finish, 6000); };
+    const fail = e => { lastErr = e; if (e.code === 1) { best = null; finish(); } else if (--pending <= 0 && !best) finish(); };
+    try {
+      wid = g.watchPosition(take, fail, { enableHighAccuracy: true, timeout: maxWait, maximumAge: 10000 });
+      g.getCurrentPosition(take, fail, { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 });
+    } catch (e) { return rej({ code: 2 }); }
+    timer = setTimeout(finish, maxWait);
   });
+}
+const inAppBrowser = () => /FBAN|FBAV|Instagram|WhatsApp|Telegram|Line\/|MicroMessenger|; wv\)|GSA\//i.test(navigator.userAgent);
+function locationHelp(err) {
+  const web = inAppBrowser() ? ' You seem to have opened the app inside another app (like WhatsApp). Open it in Chrome instead: tap the menu, then "Open in browser".' : '';
+  if (!err || err.code === 0) return 'This phone can\'t share its location here. Open the app in Chrome or Safari.' + web;
+  if (err.code === 1) return 'Location is blocked for this app. Tap the padlock next to the address, choose Permissions, set Location to Allow, then try again.' + web;
+  if (err.code === 2) return 'Your phone couldn\'t work out where it is. Make sure Location is on, and in Settings > Location switch on Wi-Fi/Google Location Accuracy. Then try again.' + web;
+  return 'Finding you took too long. Move near a window or outside for a moment, check that Location is on, and try again.' + web;
+}
+async function getLocation(required) {
+  if (DEMO || !required) { try { return await locate(8000); } catch (e) { return null; } }
+  try { return await locate(); } catch (e) { throw new Error(locationHelp(e)); }
 }
 
 function doClock(btn, out) {
