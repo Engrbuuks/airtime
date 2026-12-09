@@ -1651,7 +1651,7 @@ function agentClockView() {
  * Wi-Fi/mobile-network position at the same time as a GPS one, keeps the most precise result
  * it sees, and stops early once it is precise enough.
  */
-function locate(maxWait = 22000) {
+function locate(maxWait = 15000) {
   return new Promise((res, rej) => {
     const g = navigator.geolocation;
     if (!g) return rej({ code: 0 });
@@ -1661,11 +1661,11 @@ function locate(maxWait = 22000) {
       if (wid !== null) g.clearWatch(wid);
       best ? res(best) : rej(lastErr || { code: 3 });
     };
-    const take = p => { if (!best || p.coords.accuracy < best.accuracy) best = p.coords; if (best.accuracy <= 40) finish(); else if (!grace) grace = setTimeout(finish, 6000); };
+    const take = p => { if (!best || p.coords.accuracy < best.accuracy) best = p.coords; if (best.accuracy <= 40) finish(); else if (!grace) grace = setTimeout(finish, 3000); };
     const fail = e => { lastErr = e; if (e.code === 1) { best = null; finish(); } else if (--pending <= 0 && !best) finish(); };
     try {
       wid = g.watchPosition(take, fail, { enableHighAccuracy: true, timeout: maxWait, maximumAge: 10000 });
-      g.getCurrentPosition(take, fail, { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 });
+      g.getCurrentPosition(take, fail, { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 });
     } catch (e) { return rej({ code: 2 }); }
     timer = setTimeout(finish, maxWait);
   });
@@ -1680,14 +1680,20 @@ function locationHelp(err) {
 }
 async function getLocation(required) {
   if (DEMO || !required) { try { return await locate(8000); } catch (e) { return null; } }
-  try { return await locate(); } catch (e) { throw new Error(locationHelp(e)); }
+  try { return await locate(); } catch (e) { throw new Error(locationHelp(e) + ' (code ' + ((e && e.code) || 0) + ', ' + location.hostname + ')'); }
 }
 
 function doClock(btn, out) {
   act(btn, async () => {
-    const c = await getLocation(!out);
-    const body = c ? { lat: c.latitude, lng: c.longitude, accuracy: c.accuracy } : { lat: '', lng: '', accuracy: '', demo: DEMO };
-    const r = await api(out ? 'agent.clockout' : 'agent.clock', body);
+    let c = null, noloc = false;
+    try { c = await getLocation(!out); }
+    catch (e) {
+      if (out || !confirm(e.message + '\n\nClock in anyway? Your coordinator will be told that your location could not be confirmed.')) throw e;
+      noloc = true;
+    }
+    const body = noloc ? { noloc: true, lat: '', lng: '', accuracy: '' } : undefined;
+    const body2 = body ? body : c ? { lat: c.latitude, lng: c.longitude, accuracy: c.accuracy } : { lat: '', lng: '', accuracy: '', demo: DEMO };
+    const r = await api(out ? 'agent.clockout' : 'agent.clock', body2);
     toast(r.already ? (out ? 'You\'ve already clocked out today.' : 'You\'re already clocked in today.') : (out ? 'Clocked out at ' + clock(r.at) + '. See you tomorrow!' : 'Clocked in at ' + clock(r.at) + '. Have a good day!'));
     if (S.agentState) { if (out) S.agentState.clock.out = r.at; else S.agentState.clock.at = r.at; paintAgent(S.agentState); }
     refreshAgent();
