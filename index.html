@@ -1146,6 +1146,7 @@ const Mock = (() => {
       return mineInfo(u).contacts;
     },
     'contacts.done'(u, b) { const r = db.contactReqs.find(x => x.id === b.id && inScope(u, x.centre)); if (!r) throw new Error('Request not found.'); Object.assign(r, { status: 'done', doneAt: new Date().toISOString(), by: u.n }); return { ok: true }; },
+    'attendance.mark'(u, b) { return { at: new Date().toISOString() }; },
     'attendance.report'(u, b) {
       const from = String(b.from || ''), to = String(b.to || '');
       if (!/^\d{4}-\d\d-\d\d$/.test(from) || !/^\d{4}-\d\d-\d\d$/.test(to)) throw new Error('Pick a start and an end date.');
@@ -1352,7 +1353,7 @@ const Mock = (() => {
     return o;
   };
   const AG = ['agent'];
-  const roles = { boot: ['agent', 'coordinator', 'admin', 'superadmin'], 'agent.clockout': AG, 'agent.request': AG, 'agent.mine': AG, 'agent.cancel': AG, 'agent.clock': AG, 'agent.contacts': AG, 'agent.contactRequest': AG,
+  const roles = { boot: ['agent', 'coordinator', 'admin', 'superadmin'], 'agent.clockout': AG, 'agent.request': AG, 'agent.mine': AG, 'agent.cancel': AG, 'agent.clock': AG, 'attendance.mark': ['coordinator', 'admin', 'superadmin'], 'agent.contacts': AG, 'agent.contactRequest': AG,
     'staff.list': AD, 'staff.save': AD, 'settings.save': AD, wallet: AD, earnings: ['superadmin'] };
   return {
     demoAgent: () => db.agents[0],
@@ -1651,7 +1652,7 @@ function agentClockView() {
  * Wi-Fi/mobile-network position at the same time as a GPS one, keeps the most precise result
  * it sees, and stops early once it is precise enough.
  */
-function locate(maxWait = 15000) {
+function locate(maxWait = 12000) {
   return new Promise((res, rej) => {
     const g = navigator.geolocation;
     if (!g) return rej({ code: 0 });
@@ -1661,11 +1662,11 @@ function locate(maxWait = 15000) {
       if (wid !== null) g.clearWatch(wid);
       best ? res(best) : rej(lastErr || { code: 3 });
     };
-    const take = p => { if (!best || p.coords.accuracy < best.accuracy) best = p.coords; if (best.accuracy <= 40) finish(); else if (!grace) grace = setTimeout(finish, 3000); };
+    const take = p => { if (!best || p.coords.accuracy < best.accuracy) best = p.coords; if (best.accuracy <= 300) finish(); else if (!grace) grace = setTimeout(finish, 1500); };
     const fail = e => { lastErr = e; if (e.code === 1) { best = null; finish(); } else if (--pending <= 0 && !best) finish(); };
     try {
       wid = g.watchPosition(take, fail, { enableHighAccuracy: true, timeout: maxWait, maximumAge: 10000 });
-      g.getCurrentPosition(take, fail, { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 });
+      g.getCurrentPosition(take, fail, { enableHighAccuracy: false, timeout: 6000, maximumAge: 1800000 });
     } catch (e) { return rej({ code: 2 }); }
     timer = setTimeout(finish, maxWait);
   });
@@ -2708,7 +2709,7 @@ function drawCentre() {
       </form>
       <p class="small muted">Set the location while standing inside the office. Clock-in only works within this distance, so agents can't clock in from home or on the way.</p>
       ${g.clockOn ? `<div class="spread"><h3>Today: ${clocked} of ${c.agents} clocked in</h3><button class="btn sm" id="attCsv">Download CSV</button></div>
-        <div class="list att-list">${c.attendance.map(a => `<div class="it"><span>${avatar(a.name)}<b>${esc(a.name)}</b></span>${a.at ? `<span class="r"><b class="num">${clock(a.at)}${a.out ? ' – ' + clock(a.out) : ''}</b><small class="muted">${a.out ? 'Clocked out' : a.distance + ' m away'}</small></span>` : '<span class="chip">Not yet</span>'}</div>`).join('')}</div>` : ''}
+        <div class="list att-list">${c.attendance.map(a => `<div class="it"><span>${avatar(a.name)}<b>${esc(a.name)}</b></span>${a.at ? `<span class="r"><b class="num">${clock(a.at)}${a.out ? ' – ' + clock(a.out) : ''}</b><small class="muted">${a.out ? 'Clocked out' : a.distance + ' m away'}</small></span>` : `<button type="button" class="btn sm" data-mark="${esc(a.id)}">Mark present</button>`}</div>`).join('')}</div>` : ''}
     </section>
 
     <section class="panel stack">
@@ -2725,6 +2726,7 @@ function drawCentre() {
     </section>
   </div>`;
 
+  $$('[data-mark]').forEach(b => b.onclick = () => act(b, async () => { await api('attendance.mark', { agentId: b.dataset.mark }); toast('Marked present'); S.centres = await api('centres.get'); drawCentre(); }));
   $$('[data-ar]').forEach(b => b.onclick = () => {
     const today = lagosDay(Date.now()), d = new Date(today + 'T00:00:00Z'), pad = n => String(n).padStart(2, '0'), iso = x => x.toISOString().slice(0, 10);
     let from = today, to = today;
